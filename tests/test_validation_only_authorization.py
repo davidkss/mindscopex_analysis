@@ -183,8 +183,8 @@ class ValidationOnlyApprovalTests(unittest.TestCase):
         self.assertEqual(self.plan['authorization_sha256'], smoke.digest(path))
         self.assertEqual(self.plan['authorization_policy']['revisions'],
                          self.plan['study_manifest']['revisions'])
-        with mock.patch.object(smoke, 'digest', side_effect=lambda p: 'bad' if p == path
-                               else __import__('hashlib').sha256(Path(p).read_bytes()).hexdigest()):
+        with mock.patch.dict(smoke.AUTHORIZATIONS, {
+                AUTH: (path, self.plan['run_id'], '0' * 64)}):
             with self.assertRaisesRegex(ValueError, 'SHA mismatch'):
                 smoke.build_plan('validate', AUTH)
         for key, value in [('expected_generate_calls', 6), ('extra_model_forwards', 1),
@@ -212,6 +212,7 @@ class ValidationOnlyApprovalTests(unittest.TestCase):
                         allocation_retry_delay=0)
             with mock.patch.object(launch, 'make_source_archive',
                                    side_effect=lambda r, p: p.write_bytes(b'fake archive')), \
+                 mock.patch('experiments.runners.validation_cli_environment.verify_validation_cli_environment'), \
                  mock.patch.object(job, 'include_reference_inputs'), \
                  mock.patch.object(launch, 'git_value', return_value='mock'), \
                  mock.patch.object(launch, 'timestamp', side_effect=['dry', 'first', 'second']), \

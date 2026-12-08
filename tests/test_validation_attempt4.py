@@ -22,47 +22,41 @@ SESSION = 'mindscopex-valonly-20261121-a4'
 
 
 class Attempt4ValidationTests(unittest.TestCase):
-    def pending(self):
-        prior = {key: value for key, value in smoke.AUTHORIZATIONS.items() if key != AUTH}
-        registry, active = smoke._configure_authorizations(prior, None)
-        return mock.patch.multiple(smoke, AUTHORIZATIONS=registry, ACTIVE_AUTHORIZATION=active)
-
     def activation(self, policy_path, *, pinned_sha=None):
-        # Only tests substitute the approved policy. Production requires a source-pinned final SHA.
-        with mock.patch.object(smoke, 'ATTEMPT4_POLICY', policy_path):
-            registry, active = smoke._configure_authorizations(
-                smoke.AUTHORIZATIONS, pinned_sha if pinned_sha is not None else smoke.digest(policy_path)
-            )
-        return mock.patch.multiple(smoke, AUTHORIZATIONS=registry, ACTIVE_AUTHORIZATION=active)
+        # Reproduce the historical active state in memory to test the preserved policy.
+        sha = pinned_sha if pinned_sha is not None else smoke.digest(policy_path)
+        registry = dict(smoke.RETIRED_AUTHORIZATIONS)
+        registry[AUTH] = (policy_path, smoke.ATTEMPT4_RUN_ID, sha)
+        return mock.patch.multiple(smoke, AUTHORIZATIONS=registry, ACTIVE_AUTHORIZATION=AUTH)
 
-    def test_pending_config_keeps_prior_active_slot_and_pinned_scope(self):
-        self.enterContext(self.pending())
+    def test_retired_config_keeps_final_policy_and_pinned_scope(self):
         plan = job.prepare_plan(load_toml(CONFIG))
         prior = smoke.build_plan('validate', smoke.ATTEMPT3_AUTHORIZATION)
-        self.assertEqual(smoke.ACTIVE_AUTHORIZATION, smoke.ATTEMPT3_AUTHORIZATION)
-        self.assertNotIn(AUTH, smoke.AUTHORIZATIONS)
+        self.assertIn(AUTH, smoke.RETIRED_AUTHORIZATIONS)
         self.assertEqual(plan['authorization_id'], AUTH)
         self.assertEqual(plan['run_id'], smoke.ATTEMPT4_RUN_ID)
         self.assertNotEqual(plan['run_id'], prior['run_id'])
-        self.assertEqual(plan['authorization_status'], 'pending')
+        self.assertEqual(plan['authorization_status'], 'approved')
         self.assertIs(plan['execution_ready'], False)
         self.assertIs(plan['allocation_authorized'], False)
         self.assertEqual(plan['measurements'], [])
-        self.assertEqual(plan['authorization_sha256'], smoke.digest(smoke.ATTEMPT4_DRAFT))
+        self.assertEqual(plan['authorization_sha256'], smoke.ATTEMPT4_APPROVED_SHA)
+        self.assertEqual(smoke.digest(smoke.ATTEMPT4_DRAFT), smoke.ATTEMPT4_DRAFT_SHA)
         policy = plan['authorization_policy']
         self.assertEqual(policy['session'], SESSION)
         self.assertNotEqual(policy['session'], prior['authorization_policy']['session'])
         self.assertEqual(policy['revisions'], prior['authorization_policy']['revisions'])
-        self.assertEqual(policy['draft_metadata']['runtime_stages'], list(smoke.STAGES))
-        self.assertEqual(policy['draft_metadata']['retirement_on_activation']['usage_status'], 'UNKNOWN')
-        self.assertIs(policy['draft_metadata']['gpu_execution_risk_accepted'], False)
+        metadata = policy['approval_metadata']
+        self.assertEqual(policy, smoke.expected_attempt4_policy(metadata['user_approval_date']))
+        self.assertEqual(metadata['runtime_stages'], list(smoke.STAGES))
+        self.assertEqual(metadata['retirement_on_activation']['usage_status'], 'UNKNOWN')
+        self.assertIs(metadata['gpu_execution_risk_accepted'], True)
         self.assertEqual((plan['expected_generate_calls'], plan['extra_model_forwards'],
                           plan['synthetic_hook_module_forwards']), (0, 0, 2))
         with self.assertRaises(ValueError):
             smoke.build_plan('generate', AUTH)
 
-    def test_pending_blocks_every_execution_entry_without_claim_or_remote_calls(self):
-        self.enterContext(self.pending())
+    def test_retired_blocks_every_execution_entry_without_claim_or_remote_calls(self):
         plan = smoke.build_plan('validate', AUTH)
         forged = dict(plan, authorization_status='approved', allocation_authorized=True)
         with tempfile.TemporaryDirectory() as tmp, \
@@ -70,18 +64,16 @@ class Attempt4ValidationTests(unittest.TestCase):
              mock.patch.object(launch, 'run_cmd_retry') as transfer, \
              mock.patch.object(smoke, 'RuntimeBackend') as backend:
             root = Path(tmp)
-            with self.assertRaisesRegex(ValueError, 'pending'):
+            with self.assertRaisesRegex(ValueError, 'retired'):
                 launch.launch_one(CONFIG, root=root, session=SESSION, keep_session=False,
                                   default_gpu='A100', default_tpu=None, exec_timeout=900,
                                   allocation_attempts=1, allocation_retry_delay=0, dry_run=False)
-            with self.assertRaisesRegex(ValueError, 'pending'):
+            with self.assertRaisesRegex(ValueError, 'retired'):
                 job.run(CONFIG, root)
-            with mock.patch('sys.stderr'):
-                with self.assertRaises(SystemExit) as error:
-                    smoke.main(['--through', 'validate', '--authorization', AUTH, '--output-dir', tmp])
-                self.assertEqual(error.exception.code, 2)
+            with self.assertRaisesRegex(ValueError, 'retired'):
+                smoke.main(['--through', 'validate', '--authorization', AUTH, '--output-dir', tmp])
             for candidate in (plan, forged):
-                with self.assertRaisesRegex(ValueError, 'pending'):
+                with self.assertRaisesRegex(ValueError, 'retired'):
                     smoke.claim_authorization(candidate, root / 'claims')
             self.assertEqual(list(root.iterdir()), [])
             remote.assert_not_called()

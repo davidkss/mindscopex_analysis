@@ -1,0 +1,22 @@
+"""Reject real network and Colab subprocesses in this isolated CPU run."""
+import os
+import re
+import sys
+
+network = {'socket.connect', 'socket.getaddrinfo', 'socket.gethostbyname',
+           'socket.gethostbyaddr', 'socket.sendto', 'socket.sendmsg'}
+colab = re.compile(r'(?:^|[/\s])(?:colab|colab-cli|google-colab-cli|colab_cli)(?:\s|$)')
+
+def reject_external_activity(event, args):
+    if event in network:
+        raise AssertionError(f'Offline guard blocked {event}')
+    if event in ('subprocess.Popen', 'os.exec', 'os.posix_spawn', 'os.system'):
+        command = args[1] if event != 'os.system' else args[0]
+        if isinstance(command, (tuple, list)):
+            command = ' '.join(os.fsdecode(value) for value in command)
+        else:
+            command = os.fsdecode(command)
+        if colab.search(command):
+            raise AssertionError('Offline guard blocked a real Colab command')
+
+sys.addaudithook(reject_external_activity)

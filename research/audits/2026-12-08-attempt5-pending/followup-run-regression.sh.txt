@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$ATTEMPT5_EVIDENCE_DIR/checkout"
+export PYTHONPATH="$ATTEMPT5_EVIDENCE_DIR/guard:$PWD/src"
+export CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 UV_NO_SYNC=1 UV_OFFLINE=1
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPYCACHEPREFIX="$ATTEMPT5_EVIDENCE_DIR/pycache"
+export MPLCONFIGDIR="$ATTEMPT5_EVIDENCE_DIR/mpl" UV_CACHE_DIR="$ATTEMPT5_EVIDENCE_DIR/uv"
+
+export ATTEMPT5_GUARD_LOG="$ATTEMPT5_EVIDENCE_DIR/followup-selftest-guard.log"
+"$ATTEMPT5_CPU_PYTHON" -B - <<'PY'
+import os
+import socket
+import subprocess
+
+assert os.readlink('/proc/self/ns/net') != os.environ['ATTEMPT5_PARENT_NETNS']
+print('Network namespace differs from parent')
+def connect_unix():
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.connect(os.path.join(os.environ['ATTEMPT5_EVIDENCE_DIR'], 'guard-selftest.sock'))
+
+checks = (
+    lambda: socket.getaddrinfo('offline.invalid', 443),
+    connect_unix,
+    lambda: subprocess.run(['colab', 'sessions'], check=True),
+)
+for check in checks:
+    try:
+        check()
+    except PermissionError as reason:
+        assert 'Attempt5 CPU guard blocked' in str(reason), reason
+    else:
+        raise AssertionError('Offline guard failed')
+print('Synthetic DNS, socket connect, and Colab probes blocked before I/O')
+PY
+
+export ATTEMPT5_GUARD_LOG="$ATTEMPT5_EVIDENCE_DIR/followup-test-guard.log"
+"$ATTEMPT5_CPU_PYTHON" -m compileall -q src experiments scripts tests
+printf '%s\n' 'compileall passed'
+"$ATTEMPT5_CPU_PYTHON" -B -m unittest discover -s tests -p 'test_validation_attempt5.py' \
+  -k exec_timeout -k gate_rejects_ -v > "$ATTEMPT5_EVIDENCE_DIR/followup-targeted.log" 2>&1
+"$ATTEMPT5_CPU_PYTHON" -B -m unittest discover -s tests -p 'test_validation*.py' -v \
+  > "$ATTEMPT5_EVIDENCE_DIR/followup-validation.log" 2>&1
+"$ATTEMPT5_CPU_PYTHON" -B -m unittest discover -s tests -v \
+  > "$ATTEMPT5_EVIDENCE_DIR/followup-full.log" 2>&1
+
+"$ATTEMPT5_CPU_PYTHON" -B - <<'PY'
+from experiments import runtime_smoke as smoke
+
+assert smoke.ATTEMPT5_APPROVED_SHA is smoke.ACTIVE_AUTHORIZATION is None
+assert not smoke.ATTEMPT5_POLICY.exists()
+assert smoke.digest(smoke.ATTEMPT5_DRAFT) == smoke.ATTEMPT5_DRAFT_SHA
+plan = smoke.build_plan('validate', smoke.ATTEMPT5_AUTHORIZATION)
+assert plan['authorization_status'] == 'pending'
+assert plan['allocation_authorized'] is False and plan['execution_ready'] is False
+for authorization in smoke.RETIRED_AUTHORIZATIONS:
+    assert smoke.build_plan('validate', authorization)['allocation_authorized'] is False
+for ledger in ('.authorization_claims', '.runtime_authorization_claims'):
+    assert not (smoke.ROOT / 'results' / ledger).exists()
+print('PENDING; approved SHA and active slot None; both flags false; five retired approvals; no checkout claims')
+PY

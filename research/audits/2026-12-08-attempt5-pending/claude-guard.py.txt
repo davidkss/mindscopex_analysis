@@ -1,0 +1,32 @@
+"""Claude Code audit guard: log network attempts, block real colab subprocesses."""
+import os
+import sys
+
+_LOG = os.environ.get("CC_GUARD_LOG")
+
+
+def _record(kind, detail):
+    if _LOG:
+        with open(_LOG, "a", encoding="utf-8") as stream:
+            stream.write(f"{kind}\t{detail}\n")
+
+
+def _hook(event, args):
+    if event in ("socket.connect", "socket.getaddrinfo", "socket.gethostbyname"):
+        target = args[1] if len(args) > 1 else args
+        # AF_UNIX connects are local; still recorded for transparency.
+        _record(event, repr(target)[:200])
+        if event != "socket.connect" or not isinstance(target, (str, bytes)):
+            raise PermissionError(f"CC guard blocked {event}")
+    elif event == "subprocess.Popen":
+        executable, argv = args[0], args[1]
+        first = argv[0] if isinstance(argv, (list, tuple)) and argv else argv
+        name = os.path.basename(str(executable or first or ""))
+        if name == "colab":
+            _record("colab-blocked", repr(argv)[:200])
+            raise PermissionError("CC guard blocked real colab subprocess")
+        _record("subprocess", repr(argv)[:160])
+
+
+sys.addaudithook(_hook)
+_record("guard-active", sys.argv[0] if sys.argv else "")

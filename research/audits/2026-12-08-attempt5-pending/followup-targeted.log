@@ -1,0 +1,11 @@
+test_gate_rejects_missing_execution_environment (test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_missing_execution_environment) ... ok
+test_gate_rejects_missing_wsl_distro_name (test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_missing_wsl_distro_name) ... ok
+test_gate_rejects_non_user_wsl_actor (test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_non_user_wsl_actor) ... ok
+test_gate_rejects_non_wsl_kernel (test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_non_wsl_kernel) ... ok
+test_launcher_rejects_infinite_exec_timeout (test_validation_attempt5.Attempt5PolicyTests.test_launcher_rejects_infinite_exec_timeout) ... ok
+test_launcher_rejects_nan_exec_timeout (test_validation_attempt5.Attempt5PolicyTests.test_launcher_rejects_nan_exec_timeout) ... ok
+test_launcher_rejects_negative_exec_timeout (test_validation_attempt5.Attempt5PolicyTests.test_launcher_rejects_negative_exec_timeout) ... ok
+test_launcher_rejects_zero_exec_timeout (test_validation_attempt5.Attempt5PolicyTests.test_launcher_rejects_zero_exec_timeout) ... ok
+----------------------------------------------------------------------
+Ran 8 tests in 0.088s
+OK

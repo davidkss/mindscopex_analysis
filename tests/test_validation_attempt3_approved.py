@@ -90,17 +90,17 @@ class Attempt3ApprovalTests(unittest.TestCase):
             self.assertEqual(list(Path(tmp).iterdir()), [])
 
     def test_environment_gate_rejects_drift_and_preserves_parent_settings(self):
-        with mock.patch.object(environment.platform, 'release', return_value='microsoft-WSL2'), \
+        with mock.patch.object(environment, 'verify_validation_execution_environment'), \
              mock.patch.dict(environment.os.environ, {'WSL_DISTRO_NAME': 'test'}, clear=True), \
              mock.patch.object(environment.shutil, 'which', return_value=str(environment.CLI)), \
-             mock.patch.object(Path, 'read_text', return_value='#!'+environment.PYTHON), \
+             mock.patch.object(Path, 'open', mock.mock_open(read_data='#!'+environment.PYTHON)), \
              mock.patch.object(environment.subprocess, 'run') as probe:
             probe.return_value = SimpleNamespace(stdout=json.dumps({
                 'versions': environment.VERSIONS, 'files': environment.FINGERPRINTS}))
-            environment.verify_validation_cli_environment()
+            environment.verify_validation_cli_environment({}, smoke.ROOT)
             probe.return_value = SimpleNamespace(stdout='{}')
             with self.assertRaises(ValueError):
-                environment.verify_validation_cli_environment()
+                environment.verify_validation_cli_environment({}, smoke.ROOT)
             with mock.patch.dict(environment.os.environ, {'PYTHONPATH': '/unverified'}):
                 with self.assertRaises(ValueError):
-                    environment.verify_validation_cli_environment()
+                    environment.verify_validation_cli_environment({}, smoke.ROOT)

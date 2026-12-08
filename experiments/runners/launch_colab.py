@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shlex
@@ -342,15 +343,16 @@ def stop_validation_session(session, local_run_dir):
 def launch_validation_once(*, prepared, root, session, gpu, local_run_dir,
                            local_config, remote_config_path, remote_source_archive,
                            bootstrap, exec_timeout, remote_output_root, name):
-    from experiments.runtime_smoke import ATTEMPT3_AUTHORIZATION, ATTEMPT4_AUTHORIZATION, claim_authorization
+    from experiments.runtime_smoke import claim_authorization, require_allocation_authorized
+    from experiments.runners.validation_cli_environment import verify_validation_cli_environment
+
+    require_allocation_authorized(prepared)
     policy = prepared['authorization_policy']
-    if ((policy.get('session') and session != policy['session']) or gpu != policy['gpu']):
+    if session != policy.get('session') or gpu != policy['gpu']:
         raise ValueError('Validation allocation session/GPU mismatch')
-    if prepared.get('authorization_id') in (ATTEMPT3_AUTHORIZATION, ATTEMPT4_AUTHORIZATION):
-        from experiments.runtime_smoke import require_allocation_authorized
-        from experiments.runners.validation_cli_environment import verify_validation_cli_environment
-        require_allocation_authorized(prepared)
-        verify_validation_cli_environment()
+    if not math.isfinite(exec_timeout) or exec_timeout <= 0:
+        raise ValueError('Validation requires a positive, finite execution timeout')
+    verify_validation_cli_environment(policy, root)
     claim = claim_authorization(prepared, root/'results/.authorization_claims',
                                 session=session, local_run_dir=str(local_run_dir.resolve()))
     write_local_manifest(local_run_dir/'authorization_execution.json', {
@@ -438,17 +440,17 @@ def launch_one(
             raise ValueError("First trace requires archive source with reference CSVs")
         prepared = prepare_plan(config)  # CPU-only preflight before session allocation or upload.
         strict_validation=bool(prepared.get("authorization_id"))
-        if strict_validation and (allocation_attempts!=1 or str(gpu).upper()!="A100" or tpu or keep_session or allocation_retry_delay!=0):
-            raise ValueError("Validation-only requires A100, exactly one allocation attempt, no keep override, and zero retry delay")
-        if prepared.get("authorization_policy", {}).get("session"):
-            if session != prepared["authorization_policy"]["session"]:
-                raise ValueError("Validation session name mismatch")
         if prepared.get("runtime_smoke") and not dry_run:
             from experiments.runtime_smoke import require_allocation_authorized
             require_allocation_authorized(prepared)
         elif prepared.get("cross_case") and not dry_run:
             from experiments.feature_specificity_cross_case import require_ready
             require_ready(prepared)  # Revision blockers must stop before GPU allocation.
+        if strict_validation and (allocation_attempts!=1 or str(gpu).upper()!="A100" or tpu or keep_session or allocation_retry_delay!=0):
+            raise ValueError("Validation-only requires A100, exactly one allocation attempt, no keep override, and zero retry delay")
+        if prepared.get("authorization_policy", {}).get("session"):
+            if session != prepared["authorization_policy"]["session"]:
+                raise ValueError("Validation session name mismatch")
 
     local_run_dir = root / "results" / "runs" / f"{timestamp()}_{name}"
     local_run_dir.mkdir(parents=True, exist_ok=(job not in {"matched_branch_margin", "full_answer_likelihood", "first_divergence_trace"}))
@@ -649,7 +651,7 @@ def main() -> None:
     validation_scope = any("runtime_smoke" in load_toml(p) for p in configs)
     if validation_scope and (len(configs) != 1 or args.continue_on_error):
         parser.error("Runtime validation requires a single config and no continue-on-error")
-    if not args.dry_run:
+    if not args.dry_run and not validation_scope:
         check_colab_cli()
 
     launched: list[Path] = []

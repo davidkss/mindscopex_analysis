@@ -1,0 +1,10 @@
+92721732fc980d5c31c66a66eb029271b92478116f8d0666f0df7f0a6f8603d6 experiments/runners/launch_colab.py
+6e2d4ff3679874a3b27e5baf86551be9705176ffca6a60153cb4431a857af9dd experiments/runners/validation_cli_environment.py
+b8b4eabd01da73d1ebdb640137f0511acae0034c7d7af76da137d248ae6955dd experiments/runtime_smoke.py
+fb7fb6cd5a6e0c24a00d9a0cc7077abd48a67e6403cdaba7cf2baad338bfa208 experiments/configs/growth019_validation_only_20261208_attempt5_2b.toml
+20d2e3fa184a3cff33c930957253737d42a7c713bdeba575fe98798bbd885260 experiments/inputs/growth019_validation_only_authorization_20261208_attempt5_draft.json
+All 5 frozen files match the independent audit and the follow-up start snapshot
+Prior journal bytes preserved as an exact prefix
+Matched recorded paths and SHA-256: {'config': 320, 'artifact': 26, 'authorization': 8, 'journal': 13, 'results': 795}
+Protected tracked files match HEAD independently of the local snapshot
+No original checkout claim ledgers or Attempt5 final policy; HEAD and index unchanged

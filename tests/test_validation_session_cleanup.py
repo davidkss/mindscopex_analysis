@@ -11,14 +11,17 @@ from unittest import mock
 
 from experiments import runtime_smoke as smoke
 from experiments.runners import launch_colab as launch
+from test_validation_attempt5 import APPROVAL_DATE, mock_attempt5_activation
 
 
 class ValidationSessionCleanupTests(unittest.TestCase):
     def setUp(self):
         from experiments.runners import validation_cli_environment as environment
-        gate = mock.patch.object(environment, 'verify_validation_cli_environment')
-        gate.start()
-        self.addCleanup(gate.stop)
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        policy = Path(tmp) / 'mock-approved.json'
+        policy.write_text(json.dumps(smoke.expected_attempt5_policy(APPROVAL_DATE, risk_accepted=True)))
+        self.enterContext(mock_attempt5_activation(policy))
+        self.gate = self.enterContext(mock.patch.object(environment, 'verify_validation_cli_environment'))
 
     def exercise(self, root, *, phase=None, stop_code=0, missing_archive=False):
         run = root / 'run'
@@ -62,6 +65,12 @@ class ValidationSessionCleanupTests(unittest.TestCase):
             (destination / 'job_manifest.json').write_text(json.dumps(dict(status='succeeded')))
 
         plan = smoke.build_plan('validate', smoke.ACTIVE_AUTHORIZATION)
+        real_claim = smoke.claim_authorization
+
+        def consume(*args, **kwargs):
+            self.gate.assert_called_with(plan['authorization_policy'], root)
+            return real_claim(*args, **kwargs)
+
         kwargs = dict(prepared=plan, root=root, session=plan['authorization_policy']['session'], gpu='A100',
                       local_run_dir=run, local_config=run/'config.toml',
                       remote_config_path='/content/config.toml',
@@ -69,6 +78,7 @@ class ValidationSessionCleanupTests(unittest.TestCase):
                       bootstrap=run/'remote_bootstrap.py', exec_timeout=900,
                       remote_output_root='/content/artifacts', name='validation')
         stack = contextlib.ExitStack()
+        stack.enter_context(mock.patch.object(smoke, 'claim_authorization', side_effect=consume))
         stack.enter_context(mock.patch.object(launch.subprocess, 'run', return_value=(
             SimpleNamespace(returncode=0, stdout='Session not found'))))
         stack.enter_context(mock.patch.object(launch, 'run_cmd', side_effect=command))
@@ -202,7 +212,11 @@ class ValidationSessionCleanupTests(unittest.TestCase):
                         SimpleNamespace(returncode=1, stdout=status))):
                     with self.assertRaisesRegex(RuntimeError, 'explicitly absent'):
                         launch.launch_validation_once(**kwargs)
+                    with self.assertRaises(FileExistsError):
+                        launch.launch_validation_once(**kwargs)
                 self.assertEqual(events, [])
+                ledger = Path(tmp) / 'results/.authorization_claims'
+                self.assertTrue((ledger / f'{smoke.ATTEMPT5_AUTHORIZATION}.json').is_file())
 
     def test_duplicate_authorization_never_stops_or_recovers_another_run(self):
         with tempfile.TemporaryDirectory() as tmp:

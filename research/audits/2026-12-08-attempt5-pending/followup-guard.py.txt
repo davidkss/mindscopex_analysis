@@ -1,0 +1,37 @@
+"""Log and block network and real Colab CLI activity for the CPU regression."""
+import os
+import re
+import sys
+
+LOG = os.environ['ATTEMPT5_GUARD_LOG']
+NETWORK_EVENTS = {
+    'socket.connect', 'socket.getaddrinfo', 'socket.gethostbyname',
+    'socket.gethostbyaddr', 'socket.getnameinfo', 'socket.sendto', 'socket.sendmsg',
+}
+PROCESS_EVENTS = {'subprocess.Popen', 'os.exec', 'os.posix_spawn', 'os.system'}
+COLAB_COMMAND = re.compile(r"(?:^|[/\s'\"])(?:colab|colab-cli|google-colab-cli|colab_cli)(?:[\s'\";]|$)")
+
+
+def record(event):
+    with open(LOG, 'a', encoding='utf-8') as stream:
+        stream.write(f'{event}\t{os.getpid()}\n')
+
+
+def guard(event, args):
+    if event in NETWORK_EVENTS:
+        record(event)
+        raise PermissionError(f'Attempt5 CPU guard blocked {event}')
+    if event in PROCESS_EVENTS:
+        command = args[1] if event != 'os.system' else args[0]
+        if isinstance(command, (list, tuple)):
+            command = ' '.join(os.fsdecode(value) for value in command)
+        else:
+            command = os.fsdecode(command)
+        if COLAB_COMMAND.search(command):
+            record('colab-blocked')
+            raise PermissionError('Attempt5 CPU guard blocked real Colab subprocess')
+        record(event)
+
+
+sys.addaudithook(guard)
+record('guard-active')

@@ -1,11 +1,14 @@
-"""Read-only, offline environment gate for the approved user-WSL Attempt3."""
+"""Read-only, offline environment gate for the local Validation-only launcher."""
 import json
 import os
 import platform
+import pwd
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
 CLI = Path('/home/davidkss/.local/bin/colab')
 PYTHON = '/home/davidkss/.local/share/uv/tools/google-colab-cli/bin/python'
 FINGERPRINTS = {
@@ -21,20 +24,37 @@ VERSIONS = {'google-colab-cli': '0.7.5', 'requests': '2.34.2',
             'google-auth': '2.62.1', 'urllib3': '2.8.0'}
 
 
-def verify_validation_cli_environment():
-    """Never invoke CLI/auth/network. Fail before consuming a claim on drift."""
+def verify_validation_execution_environment(policy, root):
+    """Check the actual WSL identity and repository against the approved policy."""
     if 'microsoft' not in platform.release().lower() or not os.environ.get('WSL_DISTRO_NAME'):
-        raise ValueError('Attempt3 allocation requires the approved user WSL environment')
+        raise ValueError('Validation allocation requires the approved user WSL environment')
+    environment = policy.get('execution_environment')
+    if policy.get('execution_actor') != 'user_wsl' or not isinstance(environment, dict):
+        raise ValueError('Validation policy has no supported local execution environment')
+    if socket.gethostname() != environment.get('hostname'):
+        raise ValueError('Validation hostname differs from the approved policy')
+    if pwd.getpwuid(os.geteuid()).pw_name != environment.get('username'):
+        raise ValueError('Validation effective username differs from the approved policy')
+    if str(ROOT) != environment.get('checkout') or Path(root).resolve() != ROOT:
+        raise ValueError('Validation checkout or launcher root differs from the approved policy')
+    if environment.get('google-colab-cli') != VERSIONS['google-colab-cli']:
+        raise ValueError('Validation policy does not specify the supported CLI version')
+
+
+def verify_validation_cli_environment(policy, root):
+    """Check the host before probing installed CLI files, with no CLI or network calls."""
+    verify_validation_execution_environment(policy, root)
     if shutil.which('colab') != str(CLI):
-        raise ValueError('Attempt3 CLI path differs from preflight')
-    if CLI.read_text().splitlines()[0] != '#!' + PYTHON:
-        raise ValueError('Attempt3 CLI interpreter differs from preflight')
+        raise ValueError('Validation CLI path differs from preflight')
+    with CLI.open() as entrypoint:
+        if entrypoint.readline().rstrip('\n') != '#!' + PYTHON:
+            raise ValueError('Validation CLI interpreter differs from preflight')
     if os.environ.get('PYTHONPATH') or os.environ.get('PYTHONHOME'):
-        raise ValueError('Attempt3 refuses Python import overrides')
+        raise ValueError('Validation refuses Python import overrides')
     for key in ('REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE'):
         value = os.environ.get(key)
         if value and not Path(value).is_file():
-            raise ValueError('Attempt3 CA bundle is unavailable')
+            raise ValueError('Validation CA bundle is unavailable')
     # Match normal entrypoint site resolution, but import only standard-library metadata.
     names = repr(list(VERSIONS))
     paths = repr(list(FINGERPRINTS))
@@ -45,7 +65,7 @@ versions = {name:m.version(name) for name in NAMES}
 files = {name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in PATHS}
 print(json.dumps({'versions':versions, 'files':files}))
 '''.replace('NAMES', names).replace('PATHS', paths)
-    result = subprocess.run([PYTHON, '-B', '-c', probe], check=True,
+    result = subprocess.run([PYTHON, '-B', '-c', probe], cwd=CLI.parent, check=True,
                             capture_output=True, text=True)
     if json.loads(result.stdout) != {'versions': VERSIONS, 'files': FINGERPRINTS}:
-        raise ValueError('Attempt3 installed CLI/transport differs from preflight')
+        raise ValueError('Validation installed CLI/transport differs from preflight')

@@ -1,0 +1,46 @@
+{
+  "versions": {
+    "google-colab-cli": [
+      "0.7.5",
+      "0.7.5"
+    ],
+    "requests": [
+      "2.34.2",
+      "2.34.2"
+    ],
+    "google-auth": [
+      "2.62.1",
+      "2.63.3"
+    ],
+    "urllib3": [
+      "2.8.0",
+      "2.8.0"
+    ]
+  },
+  "files": {
+    "colab_cli/client.py": [
+      "7081d2c9decbc9a4cafb4ab89202c7e7a644f72bd74a7e846bffce5344839a06",
+      "7081d2c9decbc9a4cafb4ab89202c7e7a644f72bd74a7e846bffce5344839a06"
+    ],
+    "colab_cli/auth.py": [
+      "0bef52f554d75a277b91eef897ccaf0c54d5e2e6535c2b00257a6daba242e009",
+      "0bef52f554d75a277b91eef897ccaf0c54d5e2e6535c2b00257a6daba242e009"
+    ],
+    "google/auth/transport/requests.py": [
+      "eae46f3e87edce8ff85fb533316dcce7c4ac9cc36e27650a55cbf83b9c91bc86",
+      "91391d7087ea22b4fe4145cd93f649b8fb299252be31b11f78cebc234267ee74"
+    ],
+    "requests/adapters.py": [
+      "647eabd4453de232aa40b55ff033d6f19778910b7e7069c51fdf63076fc77493",
+      "647eabd4453de232aa40b55ff033d6f19778910b7e7069c51fdf63076fc77493"
+    ],
+    "requests/sessions.py": [
+      "96fbb30bbbf06a59a5268d13b57885149756aa3f31695b5c15e41dd7bb2f67a6",
+      "96fbb30bbbf06a59a5268d13b57885149756aa3f31695b5c15e41dd7bb2f67a6"
+    ],
+    "urllib3/util/retry.py": [
+      "0fdc26b67d1ecc42b0cab3972f20bb07284d783f4dc318394fe8b99098c42925",
+      "0fdc26b67d1ecc42b0cab3972f20bb07284d783f4dc318394fe8b99098c42925"
+    ]
+  }
+}

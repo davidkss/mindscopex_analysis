@@ -8,7 +8,7 @@ import math
 import sys
 import traceback
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -26,19 +26,29 @@ ATTEMPT4_RUN_ID = 'growth019_pinned_validation_only_20261121_attempt4_2b'
 ATTEMPT4_POLICY = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261121_attempt4.json'
 # Pin the reviewed final file only after a separate explicit user approval.
 ATTEMPT4_APPROVED_SHA = '4c7d93da969b6ab110c5b0286b78b8a460e96c645486f38460e8ae1c8500afd1'
+ATTEMPT5_AUTHORIZATION = 'validation-only-20261208-attempt5'
+ATTEMPT5_RUN_ID = 'growth019_pinned_validation_only_20261208_attempt5_2b'
+ATTEMPT5_DRAFT = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt5_draft.json'
+ATTEMPT5_DRAFT_SHA = '20d2e3fa184a3cff33c930957253737d42a7c713bdeba575fe98798bbd885260'
+ATTEMPT5_POLICY = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt5.json'
+ATTEMPT5_APPROVED_SHA = None
+PENDING_DRAFT = ATTEMPT5_AUTHORIZATION
 
 
-def _configure_authorizations(registry, attempt4_sha):
-    if attempt4_sha is None:
-        return registry, ATTEMPT3_AUTHORIZATION
+def _configure_authorizations(registry, approved_sha):
     registered = dict(registry)
-    registered[ATTEMPT4_AUTHORIZATION] = (ATTEMPT4_POLICY, ATTEMPT4_RUN_ID, attempt4_sha)
-    # The single active slot retires Attempt3 here. Its usage remains UNKNOWN.
-    return registered, ATTEMPT4_AUTHORIZATION
+    if approved_sha is None:
+        return registered, None
+    if (not isinstance(approved_sha, str) or len(approved_sha) != 64
+            or any(c not in '0123456789abcdef' for c in approved_sha)):
+        raise ValueError('Attempt5 requires a pinned final policy SHA-256')
+    registered[ATTEMPT5_AUTHORIZATION] = (ATTEMPT5_POLICY, ATTEMPT5_RUN_ID, approved_sha)
+    return registered, ATTEMPT5_AUTHORIZATION
 
 
-# Explicit paths only; caller-supplied policy paths are never accepted.
-AUTHORIZATIONS, ACTIVE_AUTHORIZATION = _configure_authorizations({
+# Historical entries remain readable for audit. Only the current slot can execute.
+RETIRED_AUTHORIZATIONS = {
+    ATTEMPT4_AUTHORIZATION: (ATTEMPT4_POLICY, ATTEMPT4_RUN_ID, ATTEMPT4_APPROVED_SHA),
     ATTEMPT3_AUTHORIZATION: (
         ROOT/'experiments/inputs/growth019_validation_only_authorization_20261116_attempt3.json',
         'growth019_pinned_validation_only_20261116_attempt3_2b',
@@ -55,7 +65,11 @@ AUTHORIZATIONS, ACTIVE_AUTHORIZATION = _configure_authorizations({
         'growth019_pinned_validation_only_20261114_2b',
         '0ba964637004f00c0b8ffffda274a7d8bbc4f9b05c328e753abb35fbe73bfe76',
     ),
-}, ATTEMPT4_APPROVED_SHA)
+}
+# Explicit paths only; caller-supplied policy paths are never accepted.
+AUTHORIZATIONS, ACTIVE_AUTHORIZATION = _configure_authorizations(
+    RETIRED_AUTHORIZATIONS, ATTEMPT5_APPROVED_SHA
+)
 
 
 DRAFT_AUTHORIZATION = 'validation-only-20261114-attempt2'
@@ -148,6 +162,44 @@ def expected_attempt4_policy(approval_date):
     return policy
 
 
+ATTEMPT5_SCOPE = (
+    'User approved Attempt5 in the designated company WSL checkout: one logical A100 allocation, '
+    'no automatic reallocation, CLI assignment error retries or execution retries; accepts 401 '
+    'authentication and 307/308 redirect POST replay, unbounded HTTP POST count, possible duplicate '
+    'or lingering allocations, additional Compute Unit charges and delayed billing without a cost cap; '
+    'five validation stages only, Generate 0, extra model forward 0, synthetic hook at most 2; '
+    'approximately 5.085GB weights and auxiliary downloads, artifact recovery and cleanup. '
+    'A100 availability and expected cost are unconfirmed.'
+)
+
+
+def _read_attempt5_draft():
+    raw = ATTEMPT5_DRAFT.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != ATTEMPT5_DRAFT_SHA:
+        raise ValueError('Attempt5 source draft SHA mismatch')
+    return json.loads(raw)
+
+
+def expected_attempt5_policy(approval_date, *, risk_accepted):
+    """Reconstruct the policy after explicit approval without registering or writing it."""
+    if risk_accepted is not True or not isinstance(approval_date, str):
+        raise ValueError('Attempt5 requires a recorded approval date and explicit risk acceptance')
+    parsed_date = date.fromisoformat(approval_date)
+    latest_date = datetime.now(timezone(timedelta(hours=9))).date()
+    if parsed_date.isoformat() != approval_date or not date(2026, 12, 8) <= parsed_date <= latest_date:
+        raise ValueError('Attempt5 explicit approval date is invalid')
+    policy = _read_attempt5_draft()
+    policy.pop('proposed_scope')
+    metadata = policy.pop('draft_metadata')
+    metadata.update(cpu_preparation_only=False,
+                    risk_acceptance_status='accepted_explicit_user_approval',
+                    gpu_execution_risk_accepted=True, gpu_execution_status='validation_only_authorized',
+                    user_approval_date=approval_date, source_draft_sha256=ATTEMPT5_DRAFT_SHA)
+    policy.update(authorization_status='approved', allocation_authorized=True,
+                  approval_metadata=metadata, approved_scope=ATTEMPT5_SCOPE)
+    return policy
+
+
 def build_plan(through='generate',authorization=None, *, draft=False):
     manifest=json.loads(MANIFEST.read_text())
     if (through not in ('validate','generate') or manifest['run_id']!='growth019_pinned_runtime_smoke_2b'
@@ -177,26 +229,30 @@ def build_plan(through='generate',authorization=None, *, draft=False):
         if authorization != DRAFT_AUTHORIZATION or through != 'validate':
             raise ValueError('Draft is restricted to validation-only CPU planning')
         return draft_plan(plan)
-    if (authorization == ATTEMPT4_AUTHORIZATION and through == 'validate'
-            and authorization not in AUTHORIZATIONS):
-        policy = _read_attempt4_draft()
+    if (authorization == PENDING_DRAFT and through == 'validate'
+            and ACTIVE_AUTHORIZATION != PENDING_DRAFT):
+        policy = _read_attempt5_draft()
         if policy['revisions'] != plan['study_manifest']['revisions']:
-            raise ValueError('Attempt4 draft revisions differ from pinned validation revisions')
+            raise ValueError('Attempt5 draft revisions differ from pinned validation revisions')
         plan.update(authorization_id=authorization, authorization_status='pending',
-                    authorization_policy=policy, authorization_sha256=ATTEMPT4_DRAFT_SHA,
-                    allocation_authorized=False, run_id=ATTEMPT4_RUN_ID, expected_generate_calls=0,
+                    authorization_policy=policy, authorization_sha256=ATTEMPT5_DRAFT_SHA,
+                    allocation_authorized=False, run_id=ATTEMPT5_RUN_ID, expected_generate_calls=0,
                     measurements=[], n_unique_measurements=0, n_unique_generation_conditions=0,
                     execution_blockers=['Pending explicit new GPU approval and risk acceptance'])
         plan['source_files']['validation_authorization_draft'] = dict(
-            path=str(ATTEMPT4_DRAFT), sha256=ATTEMPT4_DRAFT_SHA)
+            path=str(ATTEMPT5_DRAFT), sha256=ATTEMPT5_DRAFT_SHA)
         return plan
     if authorization is not None:
         if authorization not in AUTHORIZATIONS or through!='validate':
             raise ValueError('Authorization is restricted to validation-only; generation remains forbidden')
         policy_path, run_id, expected_sha = AUTHORIZATIONS[authorization]
-        if expected_sha is not None and digest(policy_path) != expected_sha:
+        if authorization == ATTEMPT5_AUTHORIZATION and expected_sha is None:
+            raise ValueError('Attempt5 requires a pinned final policy SHA-256')
+        raw_policy = policy_path.read_bytes()
+        policy_sha = hashlib.sha256(raw_policy).hexdigest()
+        if expected_sha is not None and policy_sha != expected_sha:
             raise ValueError('Validation-only policy SHA mismatch')
-        policy=json.loads(policy_path.read_text())
+        policy = json.loads(raw_policy)
         if authorization == ATTEMPT3_AUTHORIZATION and (
                 json.dumps(policy, sort_keys=True) != json.dumps(expected_attempt3_policy(), sort_keys=True)):
             raise ValueError('Attempt3 approved scope mismatch')
@@ -208,6 +264,17 @@ def build_plan(through='generate',authorization=None, *, draft=False):
             if (json.dumps(policy, sort_keys=True) != json.dumps(expected_policy, sort_keys=True)
                     or policy['revisions'] != plan['study_manifest']['revisions']):
                 raise ValueError('Attempt4 approved scope mismatch')
+        if authorization == ATTEMPT5_AUTHORIZATION:
+            metadata = policy.get('approval_metadata')
+            if not isinstance(metadata, dict):
+                raise ValueError('Attempt5 approval metadata is missing')
+            expected_policy = expected_attempt5_policy(
+                metadata.get('user_approval_date'),
+                risk_accepted=metadata.get('gpu_execution_risk_accepted'),
+            )
+            if (json.dumps(policy, sort_keys=True) != json.dumps(expected_policy, sort_keys=True)
+                    or policy['revisions'] != plan['study_manifest']['revisions']):
+                raise ValueError('Attempt5 approved scope mismatch')
         if (policy.get('schema')!=1 or policy.get('authorization_id')!=authorization
                 or policy.get('through')!='validate' or policy.get('gpu')!='A100'
                 or policy.get('allocation_authorized') is not True or policy.get('max_allocation_attempts')!=1
@@ -225,19 +292,20 @@ def build_plan(through='generate',authorization=None, *, draft=False):
                 policy.get('authorization_status') != 'approved'
                 or policy.get('session') != 'mindscopex-valonly-20261114-a2'):
             raise ValueError('Final approval status/session mismatch')
+        active = authorization == ACTIVE_AUTHORIZATION
         plan.update(authorization_status=policy.get('authorization_status', 'historical'),
-                    authorization_id=authorization,authorization_policy=policy,authorization_sha256=digest(policy_path),
-                    allocation_authorized=True,run_id=policy['run_id'],expected_generate_calls=0,
+                    authorization_id=authorization,authorization_policy=policy,authorization_sha256=policy_sha,
+                    allocation_authorized=active,run_id=policy['run_id'],expected_generate_calls=0,
                     measurements=[],n_unique_measurements=0,n_unique_generation_conditions=0,
-                    execution_blockers=['Generation prohibited; runtime validation only'])
-        plan['source_files']['validation_authorization']=dict(path=str(policy_path),sha256=digest(policy_path))
+                    execution_blockers=['Generation prohibited; runtime validation only' if active
+                                        else 'Historical approval retired'])
+        plan['source_files']['validation_authorization']=dict(path=str(policy_path),sha256=policy_sha)
     return plan
 
 
 def require_allocation_authorized(plan):
-    if (plan.get('authorization_id') == ATTEMPT4_AUTHORIZATION
-            and ATTEMPT4_AUTHORIZATION not in AUTHORIZATIONS):
-        raise ValueError('Attempt4 allocation is not authorized; explicit GPU approval is pending')
+    if plan.get('authorization_id') == PENDING_DRAFT and ACTIVE_AUTHORIZATION != PENDING_DRAFT:
+        raise ValueError('Attempt5 allocation is not authorized; explicit GPU approval is pending')
     if (ACTIVE_AUTHORIZATION is None or plan.get('authorization_status') != 'approved'
             or plan.get('authorization_id') != ACTIVE_AUTHORIZATION):
         raise ValueError('Runtime smoke allocation is not authorized; historical approval retired')
@@ -566,7 +634,7 @@ class RuntimeBackend:
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--through',choices=('validate','generate'),default='generate')
-    parser.add_argument('--authorization',choices=tuple(AUTHORIZATIONS))
+    parser.add_argument('--authorization', choices=tuple(dict.fromkeys((*AUTHORIZATIONS, PENDING_DRAFT))))
     parser.add_argument('--output-dir',type=Path,required=True)
     args=parser.parse_args(argv);plan=build_plan(args.through,args.authorization)
     require_allocation_authorized(plan)

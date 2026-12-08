@@ -1,0 +1,7 @@
+pending: ZIP CRC and 11 input/source members match; archive_sha256=212f1a9edbc0cb99f6775bab6b808bba95b0fbcf5b09db38b286f44d1ac83233
+{"n_unique_measurements": 0, "expected_generate_calls": 0, "synthetic_hook_module_forwards": 2, "extra_model_forwards": 0, "allocation_authorized": true, "execution_ready": false, "revisions": {"model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c", "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c", "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7"}, "conditions": [], "through": "validate", "authorization_id": "validation-only-20261208-attempt5", "run_id": "growth019_pinned_validation_only_20261208_attempt5_2b", "authorization_sha256": "8f047588b3d10caf1f78443ef8390aa4bc48f8d95a373298b557abc841b19017", "authorization_status": "approved", "gpu": "A100"}
+CPU preparation only: remote_calls=0; authorization_claim_created=false
+Dry run prepared [LOCAL_PATH]
+approved: ZIP CRC and 12 input/source members match; archive_sha256=fbe3b9a595dad74331081fc565fca646f37596648caea8a0c75465bb3b913d63
+isolated mock final SHA-256=8f047588b3d10caf1f78443ef8390aa4bc48f8d95a373298b557abc841b19017
+No CLI calls, claims, or real final policy. Active slot restored to None after Mock.

@@ -42,7 +42,7 @@ ATTEMPT6_RUN_ID = 'growth019_pinned_validation_only_20261208_attempt6_2b'
 ATTEMPT6_DRAFT = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt6_draft.json'
 ATTEMPT6_DRAFT_SHA = '2c8c553779a0a10fcd11f60a83a4bcb67556f254c2c0079fff3d69acff403e26'
 ATTEMPT6_POLICY = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json'
-ATTEMPT6_APPROVED_SHA = None
+ATTEMPT6_APPROVED_SHA = '9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265'
 PENDING_DRAFT = ATTEMPT6_AUTHORIZATION
 RETIRED_DRAFT_AUTHORIZATIONS = frozenset({ATTEMPT5_AUTHORIZATION})
 

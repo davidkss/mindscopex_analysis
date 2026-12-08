@@ -1,8 +1,9 @@
 # Attempt6 L4 Validation-only 실행 가이드
 
-**승인 PENDING · 실제 GPU NO-GO.** Attempt6만 현재 PENDING Draft다.
-`ATTEMPT6_APPROVED_SHA=None`, `ACTIVE_AUTHORIZATION=None`,
-`allocation_authorized=false`, `execution_ready=false`다. 과거 승인 5개와 Attempt5를
+**정책 APPROVED · 실제 GPU 실행 대기.** 로컬 레지스트리에서는 Attempt6만 활성화됐다.
+`ACTIVE_AUTHORIZATION=validation-only-20261208-attempt6`,
+`authorization_status=approved`, `allocation_authorized=true`, `execution_ready=false`다.
+과거 승인 5개와 Attempt5를
 퇴역했다. 추적된 Git 이력의 Attempt5는 미활성 Draft였다. 모의 최종 정책과 SHA를
 제공해도 현재 경로에서 재활성화할 수 없다. Attempt3·4의 사용 이력은 `UNKNOWN`이며
 집 PC 확인은 사용자 결정대로 보류했다. 오래된 checkout과 Archive에는 이 퇴역이 소급되지
@@ -30,11 +31,12 @@ A100과의 수치적 동등성이나 기존 연구 결과의 재현 여부는 �
 사용자가 전달한 WSL CLI 0.7.5 도움말에서 지원 GPU는 T4, L4, G4, H100, A100이다.
 L4의 Machine Shape는 하나이며 CLI가 `--high-mem`을 무시한다.
 
-## 별도 승인과 정책 활성화
+## 사용자 승인과 정책 활성화
 
-향후 사용자는 실제 승인일과 Attempt6 ID를 명시하고 고정 Revision과 호출 범위,
-약 5.085GB 가중치와 부속 파일 다운로드, 실패 후 Artifact 회수·정리, 비용 및 POST
-재전송 위험을 명시적으로 수락한다. 논리적 할당 및 `colab new` 프로세스는 최대 1회다.
+사용자는 2026-12-08 KST에 Attempt6의 NVIDIA L4 Validation-only 단일 실행 범위와
+비용·POST 재전송·중복 및 잔류 할당 위험을 명시적으로 수락했다. 승인된 범위에는 고정
+Revision과 호출 예산, 약 5.085GB 가중치와 부속 파일 다운로드, 실패 후 Artifact 회수·정리가
+포함된다. 논리적 할당 및 `colab new` 프로세스는 최대 1회다.
 할당 자식에는 `COLAB_CLI_ASSIGN_RETRIES=0`, `COLAB_CLI_RETRY_BACKOFF=0`이
 적용된다. 자동 재할당, 자동 실행 재시도 및 GPU 자동 대체는 금지한다.
 
@@ -43,23 +45,32 @@ L4의 Machine Shape는 하나이며 CLI가 `--high-mem`을 무시한다.
 가능하다. L4 가용성, CU 소비율, 할당 및 다운로드 시간은 미확정이다. `--exec-timeout 900`은
 원격 exec 대기 제한이고 충분성은 실측되지 않았다.
 
-별도 승인이 기록된 후 `expected_attempt6_policy(실제_승인일, risk_accepted=True)`로
-정책을 재구성한다. 최종 JSON은
-`experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json`에
-배타 생성하고, 실제 파일 SHA-256을 검토한 후 `ATTEMPT6_APPROVED_SHA`에 등록한다.
-코드는 고정 Draft에서 재구성한 정책 전체와 등록 SHA를 다시 검증한다. 파일만 있거나 SHA가
-다르면 실행이 차단된다. 활성화 변경은 격리 CPU 검증, 독립 감사, GPT 검토, 사용자
-Commit·Push를 거친다.
+`expected_attempt6_policy("2026-12-08", risk_accepted=True)`로 [최종 승인 JSON](../../experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json)을
+배타 생성했다. `ATTEMPT6_APPROVED_SHA` 값은
+`9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265`다.
+코드는 고정 Draft에서 재구성한 정책 전체와 등록 SHA를 다시 검증한다. 실행 전에는 아래
+운영 절차를 완료한다. 현재 코드에는 Git Commit·Push 여부를 자동 확인하는 Gate가 없다.
+
+1. Codex 승인 활성화 및 CPU 검증
+2. Claude Code 독립 활성화 차분 감사
+3. GPT 최종 검토
+4. 사용자 활성화 Commit·Push
+5. 회사 WSL 실행 직전 환경·TLS·세션·CU 점검
 
 ## 실행 직전과 종료 후 확인
 
 실제 실행 직전에는 검토된 최신 Commit과 깨끗한 작업 트리를 확인하고 최종 승인 JSON의
 SHA-256을 등록값과 대조한다. 회사 PC `SKCC23N00315`의 WSL 유효 사용자 `davidkss`로
 `/home/davidkss/ai/mindscopex_analysis`에서만 실행한다. 다음 두 Claim과 Symlink Ledger가
-없는지 확인한다. Claim이 소비되면 실패나 할당 0회 이후에도 삭제·재사용할 수 없다.
+없는지 확인한다.
 
 - `results/.authorization_claims/validation-only-20261208-attempt6.json`
 - `results/.runtime_authorization_claims/validation-only-20261208-attempt6.json`
+
+Claim은 GPU 할당 시도 전에 소비된다. Claim이 소비된 이후에는 할당 실패, 할당 결과 불확실
+또는 Runtime 실패가 발생하더라도 `validation-only-20261208-attempt6` 승인과 Claim을
+재사용하지 않는다. 재실행에는 새 Attempt와 별도 사용자 승인이 필요하다. 기존 Claim을
+삭제하거나 수정하여 실행 기회를 복구하는 행위를 금지한다.
 
 사용자는 `google-auth 2.62.1` 복구 뒤 패키지 호환성, 버전 4개와 Fingerprint 6개 일치,
 오프라인 Preflight 11 PASS 및 Attempt5 Draft 기반 실제 환경 Gate PASS를 보고했다.
@@ -137,7 +148,8 @@ Runtime은 CUDA 가용성, 승인 정책 GPU와 장치명 일치, CUDA Capabilit
 
 ## 승인 활성화 후 단일 실행
 
-승인·활성화·감사·사용자 Commit 및 위 점검을 완료한 경우에만 아래 명령을 한 번 사용한다.
+독립 차분 감사·GPT 최종 검토·사용자 활성화 Commit·Push·회사 WSL 직전 점검을
+모두 완료한 경우에만 아래 명령을 한 번 사용한다.
 수동 `colab new`는 공식 Attempt6 실행 방식에서 제외한다.
 
 ```bash

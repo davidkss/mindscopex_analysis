@@ -13,6 +13,7 @@ from experiments import runtime_smoke as smoke
 from experiments.jobs import first_divergence_trace as job
 from experiments.runners import launch_colab as launch
 from experiments.runners.config import load_toml
+from test_validation_attempt6 import pending_attempt6
 
 CONFIG = smoke.ROOT/'experiments/configs/growth019_validation_only_20261114_attempt2_2b.toml'
 SESSION = 'mindscopex-valonly-20261114-a2'
@@ -37,6 +38,7 @@ class PendingValidationDraftTests(unittest.TestCase):
         self.assertNotIn(smoke.ATTEMPT5_AUTHORIZATION, smoke.AUTHORIZATIONS)
         self.assertIn(smoke.ATTEMPT4_AUTHORIZATION, smoke.RETIRED_AUTHORIZATIONS)
 
+    @pending_attempt6()
     def test_pending_schema_budget_revisions_and_inactive_identity(self):
         policy = self.plan['authorization_policy']
         self.assert_active_slot()
@@ -100,6 +102,7 @@ class PendingValidationDraftTests(unittest.TestCase):
                 smoke.require_allocation_authorized(old)
             self.assertEqual(list(Path(tmp).iterdir()), [])
 
+    @pending_attempt6()
     def test_all_consumed_approvals_block_every_execution_entry_without_ledger(self):
         self.assert_active_slot()
         with tempfile.TemporaryDirectory() as tmp, \

@@ -27,6 +27,17 @@ def approved_fixture():
 
 
 @contextmanager
+def pending_attempt6():
+    """Use the normal registry result when no Attempt6 approval SHA is registered."""
+    registry, active = smoke._configure_authorizations(
+        smoke.RETIRED_AUTHORIZATIONS, smoke.ATTEMPT5_APPROVED_SHA, attempt6_sha=None,
+    )
+    with mock.patch.multiple(smoke, ATTEMPT6_APPROVED_SHA=None,
+                             AUTHORIZATIONS=registry, ACTIVE_AUTHORIZATION=active):
+        yield
+
+
+@contextmanager
 def mock_attempt6_activation(path, *, sha=None):
     """Run the real registry checks against a temporary final policy and pin."""
     pinned = smoke.digest(path) if sha is None else sha
@@ -50,6 +61,7 @@ class Attempt6PolicyTests(unittest.TestCase):
     def write_policy(self, policy):
         self.final.write_text(json.dumps(policy), encoding='utf-8')
 
+    @pending_attempt6()
     def test_draft_config_and_pinned_policy_scope(self):
         config = load_toml(CONFIG)
         plan = job.prepare_plan(config)
@@ -75,6 +87,7 @@ class Attempt6PolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'GPU config'):
             job.prepare_plan(config)
 
+    @pending_attempt6()
     def test_tampered_draft_bytes_rejected_for_planning_and_reconstruction(self):
         altered = self.root / 'altered-draft.json'
         altered.write_bytes(smoke.ATTEMPT6_DRAFT.read_bytes() + b' ')
@@ -84,6 +97,7 @@ class Attempt6PolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'draft SHA mismatch'):
                 approved_fixture()
 
+    @pending_attempt6()
     def test_pending_unregistered_final_blocks_every_execution_entry(self):
         self.write_policy(approved_fixture())
         with mock.patch.object(smoke, 'ATTEMPT6_POLICY', self.final), \
@@ -107,6 +121,7 @@ class Attempt6PolicyTests(unittest.TestCase):
                 operation.assert_not_called()
         self.assertEqual(list(self.root.iterdir()), [self.final])
 
+    @pending_attempt6()
     def test_activation_requires_the_real_sha_and_rejects_preinserted_registry_entry(self):
         self.write_policy(approved_fixture())
         registry = dict(smoke.RETIRED_AUTHORIZATIONS)

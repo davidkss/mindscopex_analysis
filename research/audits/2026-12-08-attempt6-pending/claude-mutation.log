@@ -1,0 +1,40 @@
+== control: Ran 59 tests in 1.948s | OK
+== timeout: Ran 59 tests in 1.945s | FAILED (failures=4)
+     test_launcher_rejects_infinite_exec_timeout.test_launcher_rejects_infinite_exec_timeout
+     test_launcher_rejects_nan_exec_timeout.test_launcher_rejects_nan_exec_timeout
+     test_launcher_rejects_negative_exec_timeout.test_launcher_rejects_negative_exec_timeout
+     test_launcher_rejects_zero_exec_timeout.test_launcher_rejects_zero_exec_timeout
+== wsl: Ran 59 tests in 1.978s | FAILED (failures=2, errors=2)
+     test_gate_rejects_missing_wsl_distro_name.test_gate_rejects_missing_wsl_distro_name
+     test_gate_rejects_non_wsl_kernel.test_gate_rejects_non_wsl_kernel
+     test_real_environment_gate_blocks_wsl_identity_and_cli_failures_before_claim.test_real_environment_gate_blocks_wsl_identity_and_cli_failures_before_claim
+== actor_env: Ran 59 tests in 1.967s | FAILED (failures=1, errors=1)
+     test_gate_rejects_missing_execution_environment.test_gate_rejects_missing_execution_environment
+     test_gate_rejects_non_user_wsl_actor.test_gate_rejects_non_user_wsl_actor
+== gpu_substring: Ran 59 tests in 2.060s | FAILED (failures=5, errors=4)
+     test_wrong_gpu_stops_before_capability_query.test_wrong_gpu_stops_before_capability_query
+== gpu_name_removed: Ran 59 tests in 1.946s | FAILED (errors=9)
+     test_wrong_gpu_stops_before_capability_query.test_wrong_gpu_stops_before_capability_query
+== capability_removed: Ran 59 tests in 1.949s | FAILED (errors=1)
+     test_capability_too_low_stops_before_bf16_query.test_capability_too_low_stops_before_bf16_query
+== bf16_emulation_allowed: Ran 59 tests in 2.057s | FAILED (failures=1, errors=2)
+     test_bf16_api_without_native_only_option_stops_before_download.test_bf16_api_without_native_only_option_stops_before_download
+     test_emulation_only_stops_before_download.test_emulation_only_stops_before_download
+     test_native_l4_validates_hardware_before_downloading.test_native_l4_validates_hardware_before_downloading
+== bf16_check_removed: Ran 59 tests in 2.011s | FAILED (errors=2)
+     test_emulation_only_stops_before_download.test_emulation_only_stops_before_download
+     test_native_bf16_unsupported_stops_before_download.test_native_bf16_unsupported_stops_before_download
+== launcher_gpu_casefold: Ran 59 tests in 2.273s | FAILED (failures=1, errors=1)
+     test_gpu_and_timeout_options_cannot_claim_or_reach_colab.test_gpu_and_timeout_options_cannot_claim_or_reach_colab
+== launcher_policy_timeout_removed: Ran 59 tests in 2.294s | FAILED (failures=1, errors=1)
+     test_gpu_and_timeout_options_cannot_claim_or_reach_colab.test_gpu_and_timeout_options_cannot_claim_or_reach_colab
+== a5_require_removed: Ran 59 tests in 2.330s | FAILED (failures=2)
+     test_forced_active_slot_cannot_run_attempt5.test_forced_active_slot_cannot_run_attempt5
+     test_retired_draft_ignores_unregistered_final_and_blocks_execution.test_retired_draft_ignores_unregistered_final_and_blocks_execution
+== a5_register_guard_removed: Ran 59 tests in 2.197s | FAILED (failures=2)
+     test_all_six_retirements_hold_after_attempt6_activates.test_all_six_retirements_hold_after_attempt6_activates
+     test_valid_attempt5_final_file_and_sha_cannot_register.test_valid_attempt5_final_file_and_sha_cannot_register
+== a6_exact_policy_removed: Ran 59 tests in 2.054s | FAILED (failures=19)
+     test_final_policy_integrity_even_with_a_fresh_sha.test_final_policy_integrity_even_with_a_fresh_sha
+== job_gpu_check_removed: Ran 59 tests in 1.936s | FAILED (failures=1)
+     test_draft_config_and_pinned_policy_scope.test_draft_config_and_pinned_policy_scope

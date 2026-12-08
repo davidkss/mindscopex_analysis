@@ -1,0 +1,6 @@
+Protected paths and SHA-256 match: 1207 {'CLI/Attempt5': 5, 'configs/suites': 321, 'inputs': 13, 'journal': 13, 'research artifacts': 60, 'results': 795}
+All other original audit snapshot files match: 1598
+Runtime source diff is exactly six added lines of L4 Capability policy and guard
+Journal audit-time bytes preserved as the exact prefix
+Attempt5 evidence SHA-256: 25/25
+HEAD and index unchanged; no final Attempt6 policy and no original claim ledger

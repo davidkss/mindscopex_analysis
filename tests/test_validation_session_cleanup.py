@@ -11,16 +11,16 @@ from unittest import mock
 
 from experiments import runtime_smoke as smoke
 from experiments.runners import launch_colab as launch
-from test_validation_attempt5 import APPROVAL_DATE, mock_attempt5_activation
+from test_validation_attempt6 import approved_fixture, mock_attempt6_activation
 
 
 class ValidationSessionCleanupTests(unittest.TestCase):
     def setUp(self):
         from experiments.runners import validation_cli_environment as environment
-        tmp = self.enterContext(tempfile.TemporaryDirectory())
-        policy = Path(tmp) / 'mock-approved.json'
-        policy.write_text(json.dumps(smoke.expected_attempt5_policy(APPROVAL_DATE, risk_accepted=True)))
-        self.enterContext(mock_attempt5_activation(policy))
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        policy = Path(directory) / 'test-approved.json'
+        policy.write_text(json.dumps(approved_fixture()), encoding='utf-8')
+        self.enterContext(mock_attempt6_activation(policy))
         self.gate = self.enterContext(mock.patch.object(environment, 'verify_validation_cli_environment'))
 
     def exercise(self, root, *, phase=None, stop_code=0, missing_archive=False):
@@ -33,6 +33,7 @@ class ValidationSessionCleanupTests(unittest.TestCase):
         def command(cmd, **kwargs):
             events.append(cmd[1])
             if cmd[1] == 'new':
+                self.assertEqual(cmd[-2:], ['--gpu', 'L4'])
                 self.assertEqual(kwargs['env']['COLAB_CLI_ASSIGN_RETRIES'], '0')
                 self.assertEqual(kwargs['env']['COLAB_CLI_RETRY_BACKOFF'], '0')
             if cmd[1] == 'new' and phase in ('401', '307', '308', 'tls'):
@@ -71,7 +72,7 @@ class ValidationSessionCleanupTests(unittest.TestCase):
             self.gate.assert_called_with(plan['authorization_policy'], root)
             return real_claim(*args, **kwargs)
 
-        kwargs = dict(prepared=plan, root=root, session=plan['authorization_policy']['session'], gpu='A100',
+        kwargs = dict(prepared=plan, root=root, session=plan['authorization_policy']['session'], gpu='L4',
                       local_run_dir=run, local_config=run/'config.toml',
                       remote_config_path='/content/config.toml',
                       remote_source_archive='/content/source.zip',
@@ -205,7 +206,7 @@ class ValidationSessionCleanupTests(unittest.TestCase):
                 self.assertTrue((kwargs['local_run_dir']/'artifacts/job_manifest.json').exists())
 
     def test_preallocation_rejection_never_stops_existing_or_uncertain_session(self):
-        for status in ('Session exists Hardware: A100', 'TLS error'):
+        for status in ('Session exists Hardware: L4', 'TLS error'):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
                 stack, kwargs, events = self.exercise(Path(tmp))
                 with stack, mock.patch.object(launch.subprocess, 'run', return_value=(
@@ -216,7 +217,7 @@ class ValidationSessionCleanupTests(unittest.TestCase):
                         launch.launch_validation_once(**kwargs)
                 self.assertEqual(events, [])
                 ledger = Path(tmp) / 'results/.authorization_claims'
-                self.assertTrue((ledger / f'{smoke.ATTEMPT5_AUTHORIZATION}.json').is_file())
+                self.assertTrue((ledger / f'{smoke.ACTIVE_AUTHORIZATION}.json').is_file())
 
     def test_duplicate_authorization_never_stops_or_recovers_another_run(self):
         with tempfile.TemporaryDirectory() as tmp:

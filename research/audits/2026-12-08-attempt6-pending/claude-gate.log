@@ -1,0 +1,2 @@
+GATE PASS (Attempt6 draft policy)
+events [('popen', '[\'[LOCAL_PATH]', \'-B\', \'-c\', "import hashlib, importlib.metadata as ')]

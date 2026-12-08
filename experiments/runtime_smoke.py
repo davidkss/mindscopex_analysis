@@ -19,6 +19,11 @@ from experiments.trace_fresh_v2_first_divergence import digest,write_new
 MANIFEST=ROOT/'experiments/inputs/growth019_runtime_smoke.json'
 STAGES=('files','processor','model','sae','hook')
 AUTHORIZATION=ROOT/'experiments/inputs/growth019_validation_only_authorization.json'
+GPU_DEVICE_NAMES = {
+    'A100': frozenset({'NVIDIA A100-SXM4-40GB'}),
+    'L4': frozenset({'NVIDIA L4'}),
+}
+GPU_EXACT_CAPABILITIES = {'L4': (8, 9)}
 ATTEMPT2_AUTHORIZATION = 'validation-only-20261114-attempt2'
 ATTEMPT3_AUTHORIZATION = 'validation-only-20261116-attempt3'
 ATTEMPT4_AUTHORIZATION = 'validation-only-20261121-attempt4'
@@ -32,18 +37,27 @@ ATTEMPT5_DRAFT = ROOT/'experiments/inputs/growth019_validation_only_authorizatio
 ATTEMPT5_DRAFT_SHA = '20d2e3fa184a3cff33c930957253737d42a7c713bdeba575fe98798bbd885260'
 ATTEMPT5_POLICY = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt5.json'
 ATTEMPT5_APPROVED_SHA = None
-PENDING_DRAFT = ATTEMPT5_AUTHORIZATION
+ATTEMPT6_AUTHORIZATION = 'validation-only-20261208-attempt6'
+ATTEMPT6_RUN_ID = 'growth019_pinned_validation_only_20261208_attempt6_2b'
+ATTEMPT6_DRAFT = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt6_draft.json'
+ATTEMPT6_DRAFT_SHA = '2c8c553779a0a10fcd11f60a83a4bcb67556f254c2c0079fff3d69acff403e26'
+ATTEMPT6_POLICY = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json'
+ATTEMPT6_APPROVED_SHA = None
+PENDING_DRAFT = ATTEMPT6_AUTHORIZATION
+RETIRED_DRAFT_AUTHORIZATIONS = frozenset({ATTEMPT5_AUTHORIZATION})
 
 
-def _configure_authorizations(registry, approved_sha):
+def _configure_authorizations(registry, attempt5_sha, *, attempt6_sha=None):
+    if ATTEMPT5_AUTHORIZATION in registry or attempt5_sha is not None:
+        raise ValueError('Attempt5 draft retired without activation; registration is forbidden')
+    if ATTEMPT6_AUTHORIZATION in registry:
+        raise ValueError('Attempt6 must be registered using its pinned final approval')
     registered = dict(registry)
-    if approved_sha is None:
+    if attempt6_sha is None:
         return registered, None
-    if (not isinstance(approved_sha, str) or len(approved_sha) != 64
-            or any(c not in '0123456789abcdef' for c in approved_sha)):
-        raise ValueError('Attempt5 requires a pinned final policy SHA-256')
-    registered[ATTEMPT5_AUTHORIZATION] = (ATTEMPT5_POLICY, ATTEMPT5_RUN_ID, approved_sha)
-    return registered, ATTEMPT5_AUTHORIZATION
+    _read_attempt6_approval(ATTEMPT6_POLICY, attempt6_sha)
+    registered[ATTEMPT6_AUTHORIZATION] = (ATTEMPT6_POLICY, ATTEMPT6_RUN_ID, attempt6_sha)
+    return registered, ATTEMPT6_AUTHORIZATION
 
 
 # Historical entries remain readable for audit. Only the current slot can execute.
@@ -66,12 +80,6 @@ RETIRED_AUTHORIZATIONS = {
         '0ba964637004f00c0b8ffffda274a7d8bbc4f9b05c328e753abb35fbe73bfe76',
     ),
 }
-# Explicit paths only; caller-supplied policy paths are never accepted.
-AUTHORIZATIONS, ACTIVE_AUTHORIZATION = _configure_authorizations(
-    RETIRED_AUTHORIZATIONS, ATTEMPT5_APPROVED_SHA
-)
-
-
 DRAFT_AUTHORIZATION = 'validation-only-20261114-attempt2'
 DRAFT_POLICY = ROOT/'experiments/inputs/growth019_validation_only_authorization_20261114_attempt2_draft.json'
 DRAFT_RUN_ID = 'growth019_pinned_validation_only_20261114_attempt2_2b'
@@ -173,31 +181,88 @@ ATTEMPT5_SCOPE = (
 )
 
 
-def _read_attempt5_draft():
-    raw = ATTEMPT5_DRAFT.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != ATTEMPT5_DRAFT_SHA:
-        raise ValueError('Attempt5 source draft SHA mismatch')
+ATTEMPT6_SCOPE = (
+    'User approved Attempt6 in the designated company WSL checkout for the NVIDIA L4 only. '
+    'One logical allocation and at most one colab new process. No GPU fallback, automatic '
+    'reallocation, CLI assignment retries, or execution retries. The user accepts 401 credential '
+    'refresh and 307/308 redirect POST replay, unguaranteed HTTP POST and server allocation counts, '
+    'possible duplicate or lingering allocations, extra CU charges and delayed billing with no '
+    'guaranteed cost cap. L4 availability, CU rate, allocation and download duration, and adequacy '
+    'of the 900-second exec wait are unconfirmed. Scope is the five fixed-revision BF16 validation '
+    'stages, zero Generate or extra model forwards, at most two synthetic hook forwards, '
+    'approximately 5.085GB of weights plus possible auxiliary files, artifact recovery and cleanup.'
+)
+
+
+def _read_pinned_draft(path, expected_sha, attempt):
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_sha:
+        raise ValueError(f'{attempt} source draft SHA mismatch')
     return json.loads(raw)
 
 
-def expected_attempt5_policy(approval_date, *, risk_accepted):
-    """Reconstruct the policy after explicit approval without registering or writing it."""
+def _reconstruct_approval(approval_date, risk_accepted, path, draft_sha, scope, attempt):
     if risk_accepted is not True or not isinstance(approval_date, str):
-        raise ValueError('Attempt5 requires a recorded approval date and explicit risk acceptance')
+        raise ValueError(f'{attempt} requires a recorded approval date and explicit risk acceptance')
     parsed_date = date.fromisoformat(approval_date)
     latest_date = datetime.now(timezone(timedelta(hours=9))).date()
     if parsed_date.isoformat() != approval_date or not date(2026, 12, 8) <= parsed_date <= latest_date:
-        raise ValueError('Attempt5 explicit approval date is invalid')
-    policy = _read_attempt5_draft()
+        raise ValueError(f'{attempt} explicit approval date is invalid')
+    policy = _read_pinned_draft(path, draft_sha, attempt)
     policy.pop('proposed_scope')
     metadata = policy.pop('draft_metadata')
     metadata.update(cpu_preparation_only=False,
                     risk_acceptance_status='accepted_explicit_user_approval',
                     gpu_execution_risk_accepted=True, gpu_execution_status='validation_only_authorized',
-                    user_approval_date=approval_date, source_draft_sha256=ATTEMPT5_DRAFT_SHA)
+                    user_approval_date=approval_date, source_draft_sha256=draft_sha)
     policy.update(authorization_status='approved', allocation_authorized=True,
-                  approval_metadata=metadata, approved_scope=ATTEMPT5_SCOPE)
+                  approval_metadata=metadata, approved_scope=scope)
     return policy
+
+
+def expected_attempt5_policy(approval_date, *, risk_accepted):
+    """Reconstruct the historical Attempt5 approval format for audit comparisons."""
+    return _reconstruct_approval(approval_date, risk_accepted, ATTEMPT5_DRAFT, ATTEMPT5_DRAFT_SHA,
+                                 ATTEMPT5_SCOPE, 'Attempt5')
+
+
+def expected_attempt6_policy(approval_date, *, risk_accepted):
+    """Reconstruct the final policy for a separately recorded explicit user approval."""
+    return _reconstruct_approval(approval_date, risk_accepted, ATTEMPT6_DRAFT, ATTEMPT6_DRAFT_SHA,
+                                 ATTEMPT6_SCOPE, 'Attempt6')
+
+
+def _read_attempt6_approval(path, expected_sha):
+    if (path != ATTEMPT6_POLICY or not isinstance(expected_sha, str) or len(expected_sha) != 64
+            or any(c not in '0123456789abcdef' for c in expected_sha)):
+        raise ValueError('Attempt6 requires the pinned final policy path and SHA-256')
+    raw = path.read_bytes()
+    actual_sha = hashlib.sha256(raw).hexdigest()
+    if actual_sha != expected_sha:
+        raise ValueError('Attempt6 final policy SHA mismatch')
+    def unique_keys(items):
+        fields = dict(items)
+        if len(fields) != len(items):
+            raise ValueError('Attempt6 final policy contains duplicate fields')
+        return fields
+
+    policy = json.loads(raw, object_pairs_hook=unique_keys)
+    if not isinstance(policy, dict):
+        raise ValueError('Attempt6 final policy must be a JSON object')
+    metadata = policy.get('approval_metadata')
+    if not isinstance(metadata, dict):
+        raise ValueError('Attempt6 approval metadata is missing')
+    expected = expected_attempt6_policy(metadata.get('user_approval_date'),
+                                        risk_accepted=metadata.get('gpu_execution_risk_accepted'))
+    if json.dumps(policy, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise ValueError('Attempt6 approved scope mismatch')
+    return policy, actual_sha
+
+
+# Reconstruct and verify the entire final policy before opening the single active slot.
+AUTHORIZATIONS, ACTIVE_AUTHORIZATION = _configure_authorizations(
+    RETIRED_AUTHORIZATIONS, ATTEMPT5_APPROVED_SHA, attempt6_sha=ATTEMPT6_APPROVED_SHA
+)
 
 
 def build_plan(through='generate',authorization=None, *, draft=False):
@@ -229,30 +294,46 @@ def build_plan(through='generate',authorization=None, *, draft=False):
         if authorization != DRAFT_AUTHORIZATION or through != 'validate':
             raise ValueError('Draft is restricted to validation-only CPU planning')
         return draft_plan(plan)
-    if (authorization == PENDING_DRAFT and through == 'validate'
-            and ACTIVE_AUTHORIZATION != PENDING_DRAFT):
-        policy = _read_attempt5_draft()
+    if (authorization in RETIRED_DRAFT_AUTHORIZATIONS
+            or (authorization == PENDING_DRAFT and authorization != ACTIVE_AUTHORIZATION)):
+        retired = authorization in RETIRED_DRAFT_AUTHORIZATIONS
+        if through != 'validate':
+            raise ValueError('Validation draft is restricted to validation plan inspection')
+        path, expected_sha, attempt = ((ATTEMPT5_DRAFT, ATTEMPT5_DRAFT_SHA, 'Attempt5') if retired
+                                       else (ATTEMPT6_DRAFT, ATTEMPT6_DRAFT_SHA, 'Attempt6'))
+        policy = _read_pinned_draft(path, expected_sha, attempt)
         if policy['revisions'] != plan['study_manifest']['revisions']:
-            raise ValueError('Attempt5 draft revisions differ from pinned validation revisions')
-        plan.update(authorization_id=authorization, authorization_status='pending',
-                    authorization_policy=policy, authorization_sha256=ATTEMPT5_DRAFT_SHA,
-                    allocation_authorized=False, run_id=ATTEMPT5_RUN_ID, expected_generate_calls=0,
+            raise ValueError(f'{attempt} draft revisions differ from pinned validation revisions')
+        blocker = ('Attempt5 draft retired without activation' if retired
+                   else 'Pending explicit new GPU approval and risk acceptance')
+        plan.update(authorization_id=authorization, authorization_status='retired' if retired else 'pending',
+                    authorization_policy=policy, authorization_sha256=expected_sha,
+                    allocation_authorized=False, run_id=policy['run_id'], expected_generate_calls=0,
                     measurements=[], n_unique_measurements=0, n_unique_generation_conditions=0,
-                    execution_blockers=['Pending explicit new GPU approval and risk acceptance'])
+                    execution_blockers=[blocker])
         plan['source_files']['validation_authorization_draft'] = dict(
-            path=str(ATTEMPT5_DRAFT), sha256=ATTEMPT5_DRAFT_SHA)
+            path=str(path), sha256=expected_sha)
         return plan
     if authorization is not None:
         if authorization not in AUTHORIZATIONS or through!='validate':
             raise ValueError('Authorization is restricted to validation-only; generation remains forbidden')
         policy_path, run_id, expected_sha = AUTHORIZATIONS[authorization]
-        if authorization == ATTEMPT5_AUTHORIZATION and expected_sha is None:
-            raise ValueError('Attempt5 requires a pinned final policy SHA-256')
-        raw_policy = policy_path.read_bytes()
-        policy_sha = hashlib.sha256(raw_policy).hexdigest()
-        if expected_sha is not None and policy_sha != expected_sha:
-            raise ValueError('Validation-only policy SHA mismatch')
-        policy = json.loads(raw_policy)
+        if authorization == ATTEMPT6_AUTHORIZATION:
+            if expected_sha != ATTEMPT6_APPROVED_SHA:
+                raise ValueError('Attempt6 final policy SHA is not registered')
+            policy, policy_sha = _read_attempt6_approval(policy_path, expected_sha)
+            study_manifest = plan['study_manifest']
+            if (policy['revisions'] != study_manifest['revisions']
+                    or policy['model_id'] != study_manifest['model_id']
+                    or policy['sae_repo_id'] != study_manifest['sae_repo_id']
+                    or policy['sae_layer'] != study_manifest['layer']):
+                raise ValueError('Attempt6 approved model, SAE or revision differs from pinned validation scope')
+        else:
+            raw_policy = policy_path.read_bytes()
+            policy_sha = hashlib.sha256(raw_policy).hexdigest()
+            if expected_sha is not None and policy_sha != expected_sha:
+                raise ValueError('Validation-only policy SHA mismatch')
+            policy = json.loads(raw_policy)
         if authorization == ATTEMPT3_AUTHORIZATION and (
                 json.dumps(policy, sort_keys=True) != json.dumps(expected_attempt3_policy(), sort_keys=True)):
             raise ValueError('Attempt3 approved scope mismatch')
@@ -264,19 +345,10 @@ def build_plan(through='generate',authorization=None, *, draft=False):
             if (json.dumps(policy, sort_keys=True) != json.dumps(expected_policy, sort_keys=True)
                     or policy['revisions'] != plan['study_manifest']['revisions']):
                 raise ValueError('Attempt4 approved scope mismatch')
-        if authorization == ATTEMPT5_AUTHORIZATION:
-            metadata = policy.get('approval_metadata')
-            if not isinstance(metadata, dict):
-                raise ValueError('Attempt5 approval metadata is missing')
-            expected_policy = expected_attempt5_policy(
-                metadata.get('user_approval_date'),
-                risk_accepted=metadata.get('gpu_execution_risk_accepted'),
-            )
-            if (json.dumps(policy, sort_keys=True) != json.dumps(expected_policy, sort_keys=True)
-                    or policy['revisions'] != plan['study_manifest']['revisions']):
-                raise ValueError('Attempt5 approved scope mismatch')
         if (policy.get('schema')!=1 or policy.get('authorization_id')!=authorization
-                or policy.get('through')!='validate' or policy.get('gpu')!='A100'
+                or policy.get('through')!='validate'
+                or policy.get('gpu') not in GPU_DEVICE_NAMES
+                or policy.get('gpu') != ('L4' if authorization == ATTEMPT6_AUTHORIZATION else 'A100')
                 or policy.get('allocation_authorized') is not True or policy.get('max_allocation_attempts')!=1
                 or policy.get('expected_generate_calls')!=0 or policy.get('extra_model_forwards')!=0
                 or policy.get('synthetic_hook_module_forwards')!=2 or policy.get('automatic_execution_retries')!=0
@@ -304,8 +376,10 @@ def build_plan(through='generate',authorization=None, *, draft=False):
 
 
 def require_allocation_authorized(plan):
+    if ATTEMPT5_AUTHORIZATION in (plan.get('authorization_id'), ACTIVE_AUTHORIZATION):
+        raise ValueError('Attempt5 allocation is not authorized; draft retired without activation')
     if plan.get('authorization_id') == PENDING_DRAFT and ACTIVE_AUTHORIZATION != PENDING_DRAFT:
-        raise ValueError('Attempt5 allocation is not authorized; explicit GPU approval is pending')
+        raise ValueError('Attempt6 allocation is not authorized; explicit GPU approval is pending')
     if (ACTIVE_AUTHORIZATION is None or plan.get('authorization_status') != 'approved'
             or plan.get('authorization_id') != ACTIVE_AUTHORIZATION):
         raise ValueError('Runtime smoke allocation is not authorized; historical approval retired')
@@ -461,20 +535,44 @@ class RuntimeBackend:
         if not hasattr(self,'torch'):return dict(status='CUDA not initialized')
         try:
             cuda=self.torch.cuda
-            cuda.synchronize()
-            free,total=cuda.mem_get_info()
-            return dict(status='recorded',gpu=cuda.get_device_name(0),allocated_bytes=int(cuda.memory_allocated()),
-                        reserved_bytes=int(cuda.memory_reserved()),peak_allocated_bytes=int(cuda.max_memory_allocated()),
-                        peak_reserved_bytes=int(cuda.max_memory_reserved()),device_free_bytes=int(free),device_total_bytes=int(total))
+            cuda.synchronize(0)
+            free,total=cuda.mem_get_info(0)
+            return dict(status='recorded',gpu=cuda.get_device_name(0),allocated_bytes=int(cuda.memory_allocated(0)),
+                        reserved_bytes=int(cuda.memory_reserved(0)),peak_allocated_bytes=int(cuda.max_memory_allocated(0)),
+                        peak_reserved_bytes=int(cuda.max_memory_reserved(0)),device_free_bytes=int(free),device_total_bytes=int(total))
         except Exception as exc:return dict(status='unverified',error=str(exc))
 
     def files(self):
         import torch
+
+        cuda = torch.cuda
+        if not cuda.is_available():
+            raise RuntimeError('CUDA is required for validation-only')
+        device_name = cuda.get_device_name(0)
+        expected_gpu = self.plan['authorization_policy']['gpu']
+        if expected_gpu not in GPU_DEVICE_NAMES:
+            raise RuntimeError(f'Unsupported validation GPU policy: {expected_gpu}')
+        if device_name not in GPU_DEVICE_NAMES[expected_gpu]:
+            raise RuntimeError(f'Validation GPU mismatch: expected {expected_gpu}, got {device_name}')
+        capability = cuda.get_device_capability(0)
+        expected_capability = GPU_EXACT_CAPABILITIES.get(expected_gpu)
+        if expected_capability is not None and capability != expected_capability:
+            raise RuntimeError(
+                f'CUDA capability mismatch for {expected_gpu}: expected {expected_capability}, got {capability}'
+            )
+        if capability < (8, 0):
+            raise RuntimeError(f'CUDA capability {capability} cannot provide native BF16')
+        with cuda.device(0):
+            try:
+                native_bf16 = cuda.is_bf16_supported(including_emulation=False)
+            except (AttributeError, TypeError, NotImplementedError) as exc:
+                raise RuntimeError('Native BF16 support could not be verified by PyTorch') from exc
+        if native_bf16 is not True:
+            raise RuntimeError('Native BF16 support is required for validation-only')
+
         import transformers
         from huggingface_hub import hf_hub_download,try_to_load_from_cache
         self.torch=torch;self.transformers=transformers
-        if not torch.cuda.is_available() or 'A100' not in torch.cuda.get_device_name(0):
-            raise RuntimeError('This authorized runtime smoke requires an A100')
         verified={}
         for role in ('model','tokenizer','sae'):
             evidence=self.metadata['queries'][role];records=[]
@@ -495,7 +593,8 @@ class RuntimeBackend:
                 path=Path(verified[key]['path'])
             self.snapshots[role]=path.parent
             self.file_records[role]=records
-        return dict(revisions=self.revisions,files=self.file_records,unique_files_verified=len(verified),gpu=self.torch.cuda.get_device_name(0),
+        return dict(revisions=self.revisions,files=self.file_records,unique_files_verified=len(verified),
+                    policy_gpu=expected_gpu,gpu=device_name,cuda_capability=list(capability),native_bf16=native_bf16,
                     environment=dict(python=sys.version,torch=torch.__version__,transformers=transformers.__version__,cuda=torch.version.cuda))
 
     def processor(self):
@@ -634,7 +733,9 @@ class RuntimeBackend:
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--through',choices=('validate','generate'),default='generate')
-    parser.add_argument('--authorization', choices=tuple(dict.fromkeys((*AUTHORIZATIONS, PENDING_DRAFT))))
+    parser.add_argument('--authorization', choices=tuple(dict.fromkeys(
+        (*AUTHORIZATIONS, *RETIRED_DRAFT_AUTHORIZATIONS, PENDING_DRAFT)
+    )))
     parser.add_argument('--output-dir',type=Path,required=True)
     args=parser.parse_args(argv);plan=build_plan(args.through,args.authorization)
     require_allocation_authorized(plan)

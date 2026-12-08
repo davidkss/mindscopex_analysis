@@ -1,0 +1,2 @@
+Separate network namespace confirmed; synthetic DNS, socket and Colab process blocked before I/O
+compileall passed

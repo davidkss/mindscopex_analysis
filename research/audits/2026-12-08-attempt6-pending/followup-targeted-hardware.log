@@ -1,0 +1,14 @@
+test_bf16_api_without_native_only_option_stops_before_download (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_bf16_api_without_native_only_option_stops_before_download) ... ok
+test_capability_too_low_stops_before_bf16_query (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_capability_too_low_stops_before_bf16_query) ... ok
+test_cuda_unavailable_stops_before_device_query (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_cuda_unavailable_stops_before_device_query) ... ok
+test_emulation_only_stops_before_download (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_emulation_only_stops_before_download) ... ok
+test_l4_capability_rejection_stops_all_later_runtime_stages (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_l4_capability_rejection_stops_all_later_runtime_stages) ... ok
+test_metrics_record_memory_for_the_verified_device (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_metrics_record_memory_for_the_verified_device) ... ok
+test_missing_bf16_api_stops_before_download (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_missing_bf16_api_stops_before_download) ... ok
+test_native_bf16_unsupported_stops_before_download (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_native_bf16_unsupported_stops_before_download) ... ok
+test_native_l4_validates_hardware_before_downloading (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_native_l4_validates_hardware_before_downloading) ... ok
+test_unknown_gpu_policy_stops_before_capability_query (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_unknown_gpu_policy_stops_before_capability_query) ... ok
+test_wrong_gpu_stops_before_capability_query (test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_wrong_gpu_stops_before_capability_query) ... ok
+----------------------------------------------------------------------
+Ran 11 tests in 0.031s
+OK

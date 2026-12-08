@@ -1,0 +1,58 @@
+== control: Ran 64 tests in 2.591s | OK
+== timeout: Ran 64 tests in 2.463s | FAILED (failures=4)
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_launcher_rejects_infinite_exec_timeout
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_launcher_rejects_nan_exec_timeout
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_launcher_rejects_negative_exec_timeout
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_launcher_rejects_zero_exec_timeout
+== wsl: Ran 64 tests in 2.051s | FAILED (failures=4, errors=2)
+    ERROR test_validation_attempt6.Attempt6PolicyTests.test_real_environment_gate_blocks_wsl_identity_and_cli_failures_before_claim
+    FAIL test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_missing_wsl_distro_name
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_gate_rejects_missing_wsl_distro_name
+    FAIL test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_non_wsl_kernel
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_gate_rejects_non_wsl_kernel
+== actor_env: Ran 64 tests in 2.112s | FAILED (failures=2, errors=2)
+    ERROR test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_missing_execution_environment
+    ERROR test_validation_attempt6.Attempt6PolicyTests.test_gate_rejects_missing_execution_environment
+    FAIL test_validation_attempt5.Attempt5EnvironmentTests.test_gate_rejects_non_user_wsl_actor
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_gate_rejects_non_user_wsl_actor
+== gpu_substring: Ran 64 tests in 2.070s | FAILED (failures=5, errors=4)
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_wrong_gpu_stops_before_capability_query
+    FAIL test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_wrong_gpu_stops_before_capability_query
+== gpu_name_removed: Ran 64 tests in 2.068s | FAILED (errors=9)
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_wrong_gpu_stops_before_capability_query
+== capability_removed: Ran 64 tests in 2.136s | FAILED (errors=6)
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_capability_too_low_stops_before_bf16_query
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_l4_capability_rejection_stops_all_later_runtime_stages
+== bf16_emulation_allowed: Ran 64 tests in 2.096s | FAILED (failures=1, errors=2)
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_bf16_api_without_native_only_option_stops_before_download
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_emulation_only_stops_before_download
+    FAIL test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_native_l4_validates_hardware_before_downloading
+== bf16_check_removed: Ran 64 tests in 2.049s | FAILED (errors=2)
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_emulation_only_stops_before_download
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_native_bf16_unsupported_stops_before_download
+== launcher_gpu_casefold: Ran 64 tests in 2.291s | FAILED (failures=1, errors=1)
+    ERROR test_validation_attempt6.Attempt6PolicyTests.test_gpu_and_timeout_options_cannot_claim_or_reach_colab
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_gpu_and_timeout_options_cannot_claim_or_reach_colab
+== launcher_policy_timeout_removed: Ran 64 tests in 2.150s | FAILED (failures=1, errors=1)
+    ERROR test_validation_attempt6.Attempt6PolicyTests.test_gpu_and_timeout_options_cannot_claim_or_reach_colab
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_gpu_and_timeout_options_cannot_claim_or_reach_colab
+== a5_require_removed: Ran 64 tests in 2.077s | FAILED (failures=2)
+    FAIL test_validation_attempt5.Attempt5PolicyTests.test_forced_active_slot_cannot_run_attempt5
+    FAIL test_validation_attempt5.Attempt5PolicyTests.test_retired_draft_ignores_unregistered_final_and_blocks_execution
+== a5_register_guard_removed: Ran 64 tests in 2.217s | FAILED (failures=2)
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_all_six_retirements_hold_after_attempt6_activates
+    FAIL test_validation_attempt5.Attempt5PolicyTests.test_valid_attempt5_final_file_and_sha_cannot_register
+== a6_exact_policy_removed: Ran 64 tests in 2.084s | FAILED (failures=19)
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_final_policy_integrity_even_with_a_fresh_sha
+== job_gpu_check_removed: Ran 64 tests in 2.180s | FAILED (failures=1)
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_draft_config_and_pinned_policy_scope
+== l4_capability_legacy_minimum: Ran 64 tests in 2.154s | FAILED (failures=1, errors=5)
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_capability_too_low_stops_before_bf16_query
+    ERROR test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_l4_capability_rejection_stops_all_later_runtime_stages
+    FAIL test_validation_runtime_hardware.RuntimeHardwareValidationTests.test_capability_too_low_stops_before_bf16_query
+== retired_job_gate_removed: Ran 1 test in 0.214s | FAILED (failures=1, errors=6)
+    ERROR test_validation_attempt6.Attempt6PolicyTests.test_all_six_retirements_hold_after_attempt6_activates
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_all_six_retirements_hold_after_attempt6_activates
+== attempt6_symlink_check_removed: Ran 1 test in 0.026s | FAILED (failures=1)
+    FAIL test_validation_attempt6.Attempt6PolicyTests.test_claim_rejects_symlink_without_touching_its_target
+Detected 17/17 mutants; control passed; disposable sources restored

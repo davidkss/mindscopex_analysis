@@ -1,0 +1,47 @@
+{
+  "python": "[LOCAL_PATH]",
+  "client": "[LOCAL_PATH]",
+  "versions": {
+    "google-colab-cli": "0.7.5",
+    "requests": "2.34.2",
+    "google-auth": "2.62.1",
+    "urllib3": "2.8.0"
+  }
+}
+test_412_does_not_retry (__main__.build_suite.<locals>.InstalledPreflightTests.test_412_does_not_retry) ... ok
+test_auth_401_can_replay_post_despite_assign_retry_zero (__main__.build_suite.<locals>.InstalledPreflightTests.test_auth_401_can_replay_post_despite_assign_retry_zero) ... ok
+test_default_adapter_has_no_status_or_read_retries (__main__.build_suite.<locals>.InstalledPreflightTests.test_default_adapter_has_no_status_or_read_retries) ... ok
+test_existing_assignment_has_no_post (__main__.build_suite.<locals>.InstalledPreflightTests.test_existing_assignment_has_no_post) ... ok
+test_installed_assign_and_transport_replay_boundary (__main__.build_suite.<locals>.InstalledPreflightTests.test_installed_assign_and_transport_replay_boundary) ... boundary status=200: assign_POST=1 synthetic_adapter_POST=1
+boundary status=401: assign_POST=1 synthetic_adapter_POST=3
+boundary status=307: assign_POST=1 synthetic_adapter_POST=2
+boundary status=308: assign_POST=1 synthetic_adapter_POST=2
+boundary status=502: assign_POST=1 synthetic_adapter_POST=1
+boundary status=503: assign_POST=1 synthetic_adapter_POST=1
+boundary status=504: assign_POST=1 synthetic_adapter_POST=1
+boundary status=timeout: assign_POST=1 synthetic_adapter_POST=1
+ok
+test_installed_identity_and_official_client_fingerprint (__main__.build_suite.<locals>.InstalledPreflightTests.test_installed_identity_and_official_client_fingerprint) ... ok
+test_network_guards_are_active (__main__.build_suite.<locals>.InstalledPreflightTests.test_network_guards_are_active) ... ok
+test_reconciliation_prevents_second_post (__main__.build_suite.<locals>.InstalledPreflightTests.test_reconciliation_prevents_second_post) ... Assignment request failed; retrying in 0s
+ok
+test_redirect_307_308_preserves_post (__main__.build_suite.<locals>.InstalledPreflightTests.test_redirect_307_308_preserves_post) ... ok
+test_retry_three_transient_errors_have_four_posts (__main__.build_suite.<locals>.InstalledPreflightTests.test_retry_three_transient_errors_have_four_posts) ... Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+Assignment request failed; retrying in 0s
+ok
+test_retry_zero_503_and_read_timeout_have_one_post (__main__.build_suite.<locals>.InstalledPreflightTests.test_retry_zero_503_and_read_timeout_have_one_post) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.048s
+
+OK

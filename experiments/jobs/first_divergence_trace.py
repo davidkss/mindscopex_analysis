@@ -32,6 +32,10 @@ def prepare_plan(config):
         plan=build_plan(runtime["through"], runtime.get("authorization"),
                         draft=runtime.get("policy") == "draft")
         if run_name(config)!=plan["run_id"]:raise ValueError("Runtime smoke run.name mismatch")
+        policy = plan.get("authorization_policy", {})
+        if "job" in policy and (policy["job"] != job_name(config)
+                                or table(config, "colab").get("gpu") != policy["gpu"]):
+            raise ValueError("Validation-only job or GPU config differs from the policy")
         summary={k:plan[k] for k in ("n_unique_measurements","expected_generate_calls","synthetic_hook_module_forwards","extra_model_forwards","allocation_authorized","execution_ready")}
         summary.update(revisions=plan["study_manifest"]["revisions"],conditions=plan["smoke_manifest"]["conditions"] if plan["through"]=="generate" else [],through=plan["through"])
         if plan.get("authorization_id"):

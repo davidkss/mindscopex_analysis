@@ -1,0 +1,5 @@
+{"n_unique_measurements": 0, "expected_generate_calls": 0, "synthetic_hook_module_forwards": 2, "extra_model_forwards": 0, "allocation_authorized": false, "execution_ready": false, "revisions": {"model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c", "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c", "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7"}, "conditions": [], "through": "validate", "authorization_id": "validation-only-20261208-attempt6", "run_id": "growth019_pinned_validation_only_20261208_attempt6_2b", "authorization_sha256": "2c8c553779a0a10fcd11f60a83a4bcb67556f254c2c0079fff3d69acff403e26", "authorization_status": "pending", "gpu": "L4"}
+CPU preparation only: remote_calls=0; authorization_claim_created=false
+Dry run prepared [LOCAL_PATH]
+Prepared runs:
+- [LOCAL_PATH]

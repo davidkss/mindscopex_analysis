@@ -33,8 +33,8 @@ class PendingValidationDraftTests(unittest.TestCase):
                          allocation_attempts=1, allocation_retry_delay=0)
 
     def assert_active_slot(self):
-        expected = smoke.ATTEMPT5_AUTHORIZATION if smoke.ATTEMPT5_APPROVED_SHA else None
-        self.assertEqual(smoke.ACTIVE_AUTHORIZATION, expected)
+        self.assertIsNone(smoke.ACTIVE_AUTHORIZATION)
+        self.assertNotIn(smoke.ATTEMPT5_AUTHORIZATION, smoke.AUTHORIZATIONS)
         self.assertIn(smoke.ATTEMPT4_AUTHORIZATION, smoke.RETIRED_AUTHORIZATIONS)
 
     def test_pending_schema_budget_revisions_and_inactive_identity(self):

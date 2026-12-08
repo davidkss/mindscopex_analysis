@@ -1,0 +1,7 @@
+pending: ZIP CRC and 11 byte comparisons passed; archive_sha256=ea7c2feebdb2d61fc1c2fe0a5efd5738133a936ba6ae4c0fc5879394d707e6bb
+{"n_unique_measurements": 0, "expected_generate_calls": 0, "synthetic_hook_module_forwards": 2, "extra_model_forwards": 0, "allocation_authorized": true, "execution_ready": false, "revisions": {"model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c", "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c", "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7"}, "conditions": [], "through": "validate", "authorization_id": "validation-only-20261208-attempt6", "run_id": "growth019_pinned_validation_only_20261208_attempt6_2b", "authorization_sha256": "5da6fa9ec8ac29eb9d3aeff3b7fe625d2483e69aa36788902820b0476428ef6d", "authorization_status": "approved", "gpu": "L4"}
+CPU preparation only: remote_calls=0; authorization_claim_created=false
+Dry run prepared [LOCAL_PATH]
+approved: ZIP CRC and 12 byte comparisons passed; archive_sha256=0215cc1ad72509e91d08d7b71a2dc4cf91a55544c0c78a38fa063936865fc84d
+Temporary mock final policy SHA-256: 5da6fa9ec8ac29eb9d3aeff3b7fe625d2483e69aa36788902820b0476428ef6d
+Both dry-runs were CPU-only. Mock approval cleared; no actual final policy or checkout ledger.

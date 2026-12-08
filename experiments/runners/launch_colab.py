@@ -228,7 +228,7 @@ def validation_session_absent(output, session):
 
 
 def ensure_validation_session_once(session, gpu, *, on_allocation_attempt=None, report_dir=None):
-    """One new A100 attempt; never reuse/replace/reallocate a session in this scope."""
+    """One new attempt for the policy GPU; never reuse or replace a session."""
     status=subprocess.run(["colab","status","-s",session],check=False,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     if status.stdout:print(status.stdout,flush=True)
     if not validation_session_absent(status.stdout, session):
@@ -352,6 +352,8 @@ def launch_validation_once(*, prepared, root, session, gpu, local_run_dir,
         raise ValueError('Validation allocation session/GPU mismatch')
     if not math.isfinite(exec_timeout) or exec_timeout <= 0:
         raise ValueError('Validation requires a positive, finite execution timeout')
+    if exec_timeout != policy.get('exec_timeout_seconds', exec_timeout):
+        raise ValueError('Validation execution timeout differs from the approved policy')
     verify_validation_cli_environment(policy, root)
     claim = claim_authorization(prepared, root/'results/.authorization_claims',
                                 session=session, local_run_dir=str(local_run_dir.resolve()))
@@ -446,8 +448,17 @@ def launch_one(
         elif prepared.get("cross_case") and not dry_run:
             from experiments.feature_specificity_cross_case import require_ready
             require_ready(prepared)  # Revision blockers must stop before GPU allocation.
-        if strict_validation and (allocation_attempts!=1 or str(gpu).upper()!="A100" or tpu or keep_session or allocation_retry_delay!=0):
-            raise ValueError("Validation-only requires A100, exactly one allocation attempt, no keep override, and zero retry delay")
+        if strict_validation:
+            policy = prepared["authorization_policy"]
+            approved_gpu = policy["gpu"]
+            if (allocation_attempts != 1 or gpu != approved_gpu or tpu
+                    or keep_session or allocation_retry_delay != 0):
+                raise ValueError(
+                    f"Validation-only requires {approved_gpu}, exactly one allocation attempt, "
+                    "no keep override, and zero retry delay"
+                )
+            if exec_timeout != policy.get("exec_timeout_seconds", exec_timeout):
+                raise ValueError("Validation execution timeout differs from the approved policy")
         if prepared.get("authorization_policy", {}).get("session"):
             if session != prepared["authorization_policy"]["session"]:
                 raise ValueError("Validation session name mismatch")

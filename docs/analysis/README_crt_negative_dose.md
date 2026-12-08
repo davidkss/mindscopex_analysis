@@ -1,24 +1,24 @@
-# CRT Negative Dose Behavioral Analysis
+# CRT 음수 계수 개입의 행동 분석
 
-Input: `/home/davidkss/ai/mindscopex_analysis/results/runs/20261021-162417_study_transfer_fresh_v2_negative_dose_f30908_seed1_2b/artifacts/behavioral/generations.json`
+입력 파일은 `/home/davidkss/ai/mindscopex_analysis/results/runs/20261021-162417_study_transfer_fresh_v2_negative_dose_f30908_seed1_2b/artifacts/behavioral/generations.json`이다.
 
-SHA-256: `d877969dd9a10ef1730d12d18a2be014502c00f6026a1bd90103cfcb0ada1dc9`
+SHA-256은 `d877969dd9a10ef1730d12d18a2be014502c00f6026a1bd90103cfcb0ada1dc9`이다.
 
-Scope: Qwen/Qwen3.5-2B-Base, SAE layer 5, feature 30908, crt_fresh_v2, seed 1, binary_choice (experiment configuration; JSON contains no model metadata).
+실험 설정은 Qwen/Qwen3.5-2B-Base, SAE Layer 5, Feature 30908, crt_fresh_v2, Seed 1, binary_choice다. 입력 JSON에는 모델 메타데이터가 없다.
 
-## Actual input schema
+## 실제 입력 스키마
 
-Top-level array of six objects: coefficient (number), output_mode (string), baseline_rows and steered_rows (arrays). Each row contains case_id, family, answer and label (strings). Families: crt_difference, crt_rate, crt_growth; labels: lure, correct. Rows are joined by case_id within each coefficient.
+최상위 배열은 객체 여섯 개로 구성된다. 각 객체는 coefficient(숫자), output_mode(문자열), baseline_rows와 steered_rows(배열)를 포함한다. 각 행의 case_id, family, answer, label은 모두 문자열이다. family 값은 crt_difference, crt_rate, crt_growth이며 label 값은 lure, correct다. 같은 계수 내에서는 case_id를 기준으로 Baseline 행과 개입 후 행을 연결한다.
 
-## Metrics and validation
+## 지표 및 검증
 
-Correction Rate = Lure→Correct / baseline Lure. Regression Rate = Correct→Lure / baseline Correct. Overall Accuracy = steered Correct / N. Net Improvement = (Lure→Correct − Correct→Lure) / N, an accuracy difference. CSV rates are fractions; an undefined conditional rate is an empty cell.
+정답 전환율 = Lure→Correct / Baseline의 Lure 건수. 오답 전환율 = Correct→Lure / Baseline의 Correct 건수. 전체 정답률 = 개입 후 Correct 건수 / N. 순개선 = (Lure→Correct − Correct→Lure) / N이며, 정답률의 차이를 나타낸다. CSV에는 백분율로 환산하기 전의 비율을 기록하고, 정의할 수 없는 조건부 비율은 빈 셀로 둔다.
 
-Validated: exact coefficient set; unique IDs; identical baseline rows across coefficients; identical ID sets and families; binary labels and consistent answers; coefficient 0 exact baseline/steered equality; transition sums equal N. Missing or inconsistent records raise errors before output creation.
+계수 집합이 예상과 정확히 일치하는지, ID가 고유한지, 계수 간 Baseline 행이 동일한지, ID 집합과 문항 유형이 일치하는지, 라벨이 두 값 중 하나이고 응답이 일관적인지 확인했다. 계수 0에서 Baseline 행과 개입 후 행이 정확히 일치하고, 전환 건수의 합이 N과 같은지도 확인했다. 누락되거나 일관성이 없는 기록은 산출물을 생성하기 전에 오류로 처리한다.
 
-## Results
+## 전체 결과
 
-| Coefficient | N | L→C | C→L | L→L | C→C | Correction | Regression | Accuracy | Net (pp) |
+| 계수 | N | L→C | C→L | L→L | C→C | 정답 전환율 | 오답 전환율 | 정답률 | 순개선 (pp) |
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | 40 | 0 | 0 | 20 | 20 | 0.00% | 0.00% | 50.00% | +0.00 |
 | -1 | 40 | 0 | 2 | 20 | 18 | 0.00% | 10.00% | 45.00% | -5.00 |
@@ -27,9 +27,9 @@ Validated: exact coefficient set; unique IDs; identical baseline rows across coe
 | -7 | 40 | 9 | 6 | 11 | 14 | 45.00% | 30.00% | 57.50% | +7.50 |
 | -8 | 40 | 10 | 6 | 10 | 14 | 50.00% | 30.00% | 60.00% | +10.00 |
 
-## Results by problem type
+## 문항 유형별 결과
 
-| Coefficient | Family | N | L→C | C→L | L→L | C→C | Accuracy |
+| 계수 | 문항 유형 | N | L→C | C→L | L→L | C→C | 정답률 |
 |---|---|---|---|---|---|---|---|
 | 0 | crt_difference | 14 | 0 | 0 | 9 | 5 | 35.71% |
 | 0 | crt_rate | 13 | 0 | 0 | 3 | 10 | 76.92% |
@@ -50,18 +50,18 @@ Validated: exact coefficient set; unique IDs; identical baseline rows across coe
 | -8 | crt_rate | 13 | 1 | 2 | 2 | 8 | 69.23% |
 | -8 | crt_growth | 13 | 2 | 4 | 6 | 1 | 23.08% |
 
-Highest observed accuracy: coefficient -8, 60.00%; correction 10 cases, regression 6 cases, net +10.00 percentage points.
+관측된 최고 정답률은 계수 -8에서 60.00%였다. 정답 전환은 10건, 오답 전환은 6건이었고, 순개선은 +10.00 퍼센트포인트였다.
 
-Baseline: 20/40 correct (50.00%).
+Baseline에서 정답을 낸 문항은 20/40(50.00%)이었다.
 
-These are descriptive results for one seed and held-out subset; they do not establish an effect across seeds or unrestricted generation.
+이 결과는 단일 Seed와 별도로 떼어 둔 평가 문항 집합에서 얻은 기술 통계다. 여러 Seed에 걸친 효과나 제약 없는 생성에서의 효과는 이 결과만으로 확인할 수 없다.
 
-Files: coefficients.csv (6 rows), families.csv (18 rows), transitions.csv (240 rows), correction_rate.png, overall_accuracy.png.
+산출물은 coefficients.csv(6행), families.csv(18행), transitions.csv(240행), correction_rate.png, overall_accuracy.png다.
 
-## Reproduce
+## 재현 방법
 
 ```bash
 .venv/bin/python scripts/analyze_crt_negative_dose.py --input results/runs/20261021-162417_study_transfer_fresh_v2_negative_dose_f30908_seed1_2b/artifacts/behavioral/generations.json --output results/analysis/crt_negative_dose_seed1_new
 ```
 
-The output directory must not exist. No models or GPU libraries are loaded.
+출력 디렉터리는 실행 전에 존재하지 않아야 한다. 이 스크립트는 모델이나 GPU 라이브러리를 로드하지 않는다.

@@ -128,3 +128,84 @@ Claude Code 최종 감사에서 NV1과 NV2는 모두 PENDING Commit 비차단으
 스냅샷 시점 값이다. 최종 감사 결과 append로 현재 문서의 SHA와 크기가 달라졌다.
 기존 감사 증거와 체크섬은 소급 수정하지 않았다.
 [연구 일지](../journal/2026-12-09.md).
+
+
+## Claude Code 활성화 독립 차분 감사 v1.1 및 활성화 Commit 최종 판정
+
+2026-12-09 16:24:49–16:36:33 KST. 기준 PENDING Commit은
+`dfa045d7604d6be36db98feea991b45bb54bb912`다. Claude Code 독립 활성화 감사는
+**PASS**이며 GPT는 결과를 채택했다. 신규 Critical·High·Medium·Low는 각각 0건,
+Info는 7건이다. 감사 증거 보존·최종 무결성 검증을 통과해 **활성화 Commit·Push GO**
+다. 승인 정책은 로컬에서 `approved`, `allocation_authorized=true`,
+`execution_ready=true`이며 **실제 GPU 실행은 NO-GO**다. Commit·Push와 회사 WSL의
+실행 직전 점검은 사용자가 수행한다.
+
+### 독립 감사 근거
+
+| 항목 | Claude Code 활성화 감사 결과 |
+|---|---|
+| 승인 정책·사용자 승인 범위·PENDING Fixture | PASS |
+| Source·Reference | 461/461·13/13 |
+| PENDING·APPROVED Baseline 표적, 기존 Validation-only | 31 PASS·31 PASS·107 PASS |
+| 최종 전체 CPU 회귀 | 867개 중 861 PASS·6 SKIP·0 FAIL·0 ERROR |
+| 승인 부정 시험·정상 대조군 | 61/61 차단·2/2 격리 대조군 도달 |
+| 승인 관련 변이·상태 교차 실행 | 5/5 검출·12 PASS |
+| 실제 승인 Dry-run | ZIP CRC 정상, 733/733 원본 바이트 일치 |
+| 빌드 설정 정적 감사·제한 Editable Install | PASS·독립 재현 PASS |
+| 원격 Editable Install 완전 재현 | NOT VERIFIED |
+| 기존 결과·Claim, 감사 전후 작업 트리 | 822/822, 불변 |
+
+Claude Code의 최초 전체 회귀는 14 SKIP이었다. 격리본에서 로컬 A100 원본을
+필요로 하는 시험 7개와 고정 Tokenizer 캐시 시험 1개가 추가로 Skip됐다. 필요한
+기존 로컬 증거와 캐시를 격리 환경에 반영한 재실행은 기존 사유의 6 SKIP이었다.
+최초·대체 실행 로그를 함께 보존했다. 직접 실행한 표적·회귀·부정·변이·상태 교차·
+Dry-run·제한 설치 결과와 기존 Codex 증거의 무결성 대조를 구분한다. Codex의
+부정 시험 37건은 Claude Code의 독립 61건과 각각의 증거에 해당한다.
+
+### Claude 웹 보완 의견과 GPT 판단
+
+Claude 웹의 빌드 설정 정적 감사 의견을 채택했다. `pyproject.toml`은
+`hatchling.build`와 `hatchling>=1.21.0`을 선언하며 명시적 Source 변경 Build Hook과
+Version File 설정은 확인되지 않았다. 제한 설치에서 Source가 유지된 독립 실측과
+Attempt6의 동일 빌드 설정 원격 성공 1회를 보조 근거로 채택했다. GPT는 원격 빌드
+격리와 의존성 해결의 차이를 NV3에 유지하고 아래 Info 7건을 모두 Commit 비차단으로
+판정했다.
+
+1. APPROVED 복제본의 실행 Source 변이는 승인 지문 결합에서 차단되며 부수 ERROR가
+   발생했다. 격리 PENDING 대체 실행에서 5/5 검출을 확인했다. 중복 방어를 유지한다.
+2. Codex 부정 시험 요약은 일부 예외 메시지와 차단 위치를 생략했다. Claude Code의
+   독립 61개 결과에 예외, 차단 위치 및 대조군 도달을 기록했다.
+3. Editable Install 스크립트의 조건 없는 출력은 완료 메시지다. 전후 Source
+   체크섬의 `cmp`와 인벤토리 대조가 실제 검증 근거다.
+4. 감사 시점별 Dry-run ZIP SHA가 다르다. 각 시점의 733개 바이트 대조를 보존한다.
+   문서 append 이후 새 ZIP의 SHA는 아직 측정하지 않았다.
+5. `.git` 디렉터리 mtime은 변했지만 기록된 파일 지문·HEAD·Git 상태는 일치했다.
+6. Hatchling 버전은 고정되지 않았다.
+7. 원격 Bootstrap의 조건부 Transformers Git 설치 경로가 남아 있다.
+
+### 미검증 범위와 보존
+
+- **NV1** 실제 L4의 HF Qwen3.5 Processor 순서, EOS 5-step, Raw/Processed 정렬,
+  Generate당 Forward 5회, GPU 커널·반복 수치 재현성과 실제 Layer 5 Capture·SAE·
+  Zero Hook은 미검증이다.
+- **NV2** 최초 비격리 CPU 시험의 외부 접근 여부는 UNKNOWN이다. 후속 격리 관측을
+  최초 실행에 소급 적용하지 않는다.
+- **NV3** Hatchling 1.32.4·editables 0.6으로 제한 설치를 독립 재현했다. Source
+  461개와 콘텐츠 Digest는 전후 동일했다. 동일 명령의 오프라인 실행은 빌드 격리에서
+  Hatchling을 해결하지 못했다. 원격 버전·빌드 격리·의존성 해결·조건부 Transformers
+  경로의 차이가 남아 있다. Attempt6 성공 1회는 해당 실행의 증거이며, 사용자의 보충
+  승인은 환경 Drift 및 실제 HF 생성 경로 중단 위험에 해당한다. Editable Install
+  위험에 대한 별도 명시 수락은 확인되지 않았다.
+
+NV1·NV2·NV3는 이번 활성화 Commit 비차단이다. 실제 실행은 회사 WSL의 직전 점검을
+거친다. 감사 원본 50개와 `SHA256SUMS.audit`를 개인 백업의
+`claude-code-final-20261209-162449/`에 보존했다. 목록 SHA-256은
+`a557c2c09253a489824688030c1612d5acb9479871c9c9b1ed359bf0614fee1d`이며,
+기존 Codex 활성화 백업 72개의 체크섬도 일치했다. 과거 문서 SHA는 해당 감사 시점의
+값으로 보존한다. [연구 일지](../journal/2026-12-09.md).
+
+활성화 Commit·Push 후 집 PC에서 Git으로 코드·정책·일지·감사 요약을 동기화하고 CPU
+검토를 이어갈 수 있다. 개인 백업·감사 원본·GPU Artifact·Claim/Ledger·Colab 인증·회사
+CA/TLS는 로컬에 속한다. 이번 GPU 계획은 회사 WSL에 한정되며 집 PC 환경·승인과
+양쪽 Claim 상태는 별도로 검토해야 한다. 다음 작업은 사용자 Commit·Push 후 집 PC
+Git 동기화 또는 회사 WSL에서의 실행 직전 점검이다.

@@ -495,14 +495,15 @@ class PolicyTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.pending = policy.build_plan()
+        criteria = json.loads((policy.ROOT / policy.CRITERIA).read_bytes())
         files = [policy.CONFIG,policy.DRAFT,policy.CRITERIA]
-        files += [Path(v["path"]) for v in self.pending["criteria"]["sources"].values()]
+        files += [Path(v["path"]) for v in criteria["sources"].values()]
         files += [Path("pyproject.toml"),Path("uv.lock")]
         for path in set(files):
             dst = self.root / path
             dst.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(policy.ROOT/path,dst)
+        self.pending = policy.build_plan(root=self.root)
 
     def approve(self):
         draft = json.loads((self.root / policy.DRAFT).read_bytes())
@@ -520,8 +521,9 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(self.pending["allocation_authorized"])
         with self.assertRaisesRegex(ValueError,"PENDING"):
             policy.require_approved(self.pending)
-        with self.assertRaisesRegex(ValueError,"PENDING"):
-            job.main(["--config",str(policy.CONFIG),"--output-root",str(self.root/"output")])
+        with patch.object(policy,"ROOT",self.root), patch.object(job,"ROOT",self.root):
+            with self.assertRaisesRegex(ValueError,"PENDING"):
+                job.main(["--config",str(self.root/policy.CONFIG),"--output-root",str(self.root/"output")])
         self.assertFalse((self.root/"output").exists())
         for old in (experiment.runtime_smoke.ATTEMPT6_AUTHORIZATION,*experiment.runtime_smoke.RETIRED_AUTHORIZATIONS):
             with self.assertRaisesRegex(ValueError,"own authorization"):

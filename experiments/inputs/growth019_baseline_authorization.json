@@ -1,0 +1,164 @@
+{
+  "allocation_authorized": true,
+  "allocation_retry_delay": 0,
+  "approval_date": "2026-12-09",
+  "authorization_id": "growth019-baseline-20261209-l4",
+  "authorization_status": "approved",
+  "automatic_execution_retries": 0,
+  "automatic_session_cleanup": true,
+  "committed_source_content_sha256": "5e43db94fb6ad2b0e7a056d0e0473f7586bec69e88199ab3ebb93b2f12987c3b",
+  "config_sha256": "26a115ac904bc656e174d8606264e9e28ed1934c9a9ac1216c1d3401332d5d91",
+  "criteria_sha256": "90ee14befdd420be963e90acacac0087a1cb685550b7acd52a437098b11c30ef",
+  "cuda_capability": [
+    8,
+    9
+  ],
+  "device_name": "NVIDIA L4",
+  "exec_timeout_seconds": 900,
+  "execution_actor": "user_wsl",
+  "gpu": "L4",
+  "max_allocation_attempts": 1,
+  "native_bf16": true,
+  "risk_accepted": true,
+  "risks": {
+    "actual_cu_and_cost_limit": "unenforceable",
+    "duplicate_or_residual_assignments_possible": true,
+    "http_401_and_307_308_post_replay": true,
+    "timeout_is_session_lifetime_limit": false
+  },
+  "run_id": "growth019_baseline_l4_2b",
+  "schema": 1,
+  "scope": {
+    "calls": {
+      "allocation": {
+        "expected": 1,
+        "maximum": 1
+      },
+      "capture": {
+        "expected": 15,
+        "maximum": 48
+      },
+      "decode": {
+        "expected": 15,
+        "maximum": 48
+      },
+      "encode": {
+        "expected": 15,
+        "maximum": 48
+      },
+      "extra_forward": {
+        "expected": 0,
+        "maximum": 0
+      },
+      "forward": {
+        "expected": 90,
+        "maximum": 288
+      },
+      "generate": {
+        "expected": 18,
+        "maximum": 18
+      },
+      "nonzero": {
+        "expected": 0,
+        "maximum": 0
+      },
+      "reallocation": {
+        "expected": 0,
+        "maximum": 0
+      },
+      "zero_add": {
+        "expected": 15,
+        "maximum": 48
+      },
+      "zero_hook": {
+        "expected": 15,
+        "maximum": 48
+      }
+    },
+    "cases": [
+      "crt_fresh_v2_growth_019",
+      "crt_fresh_v2_growth_004",
+      "crt_fresh_v2_growth_016"
+    ],
+    "generation": {
+      "attention_mask": "all ones for single unpadded prompt",
+      "candidate_add_special_tokens": false,
+      "chat_template": false,
+      "do_sample": false,
+      "eos_token_id": [
+        248044
+      ],
+      "eval": true,
+      "expected_steps": 5,
+      "historical_explicit_settings": {
+        "production_source": [
+          "plain-text prompt with tokenizer defaults",
+          "separate candidate encode(add_special_tokens=False)",
+          "production candidate trie",
+          "torch.inference_mode"
+        ],
+        "unverified_effective": [
+          "explicit beam and return-sequence keywords",
+          "attention mask values",
+          "effective logits processor order",
+          "no previous KV object evidence"
+        ],
+        "verified": [
+          "do_sample=False",
+          "renormalize_logits=True",
+          "max_new_tokens=16",
+          "eos_token_id=[248044]",
+          "pad_token_id=248044",
+          "model eval",
+          "use_cache=True in model generation config"
+        ]
+      },
+      "inference_mode": true,
+      "max_new_tokens": 16,
+      "num_beams": 1,
+      "num_return_sequences": 1,
+      "pad_token_id": 248044,
+      "prefix_allowed_tokens_fn": "production candidate trie callback",
+      "prompt_add_special_tokens": true,
+      "renormalize_logits": true,
+      "reuse_cache": false,
+      "trie": "production binary choice",
+      "use_cache": true
+    },
+    "layer": 5,
+    "phases": {
+      "A": {
+        "forward": 45,
+        "generate": 9,
+        "repeats": 3
+      },
+      "B": {
+        "forward": 15,
+        "generate": 3,
+        "repeats": 1
+      },
+      "C": {
+        "forward": 15,
+        "generate": 3,
+        "repeats": 1
+      },
+      "D": {
+        "forward": 15,
+        "generate": 3,
+        "repeats": 1
+      }
+    },
+    "revisions": {
+      "model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+      "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7",
+      "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c"
+    },
+    "zero_hook": {
+      "coefficient": 0,
+      "feature": 30908,
+      "layer": 5,
+      "token_position": "all"
+    }
+  },
+  "session": "mindscopex-growth019-baseline-20261209"
+}

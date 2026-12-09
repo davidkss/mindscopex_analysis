@@ -1,0 +1,13 @@
+[run]
+name = "growth019_baseline_l4_2b"
+job = "growth019_baseline"
+
+[colab]
+gpu = "L4"
+
+[remote]
+source = "archive"
+
+[baseline]
+authorization = "growth019-baseline-20261209-l4"
+criteria = "experiments/inputs/growth019_baseline_criteria.json"

@@ -1,0 +1,1021 @@
+{
+  "schema": 1,
+  "sources": {
+    "generation": {
+      "path": "research/audits/2026-10-30-growth019-generation-comparison/summary.json",
+      "sha256": "7d2066913eaab73c592b2123f09440b120fb811d61ebbeef3f47324e2545bdd8"
+    },
+    "pilot": {
+      "path": "research/audits/2026-10-30-growth019-minimal-pilot/verification.json",
+      "sha256": "2b9d91f4c670097bc1611cde6eac57b7795d4c171fbd09d2d31e64b996616b54"
+    },
+    "pilot_report": {
+      "path": "research/audits/2026-10-30-growth019-minimal-pilot/report.md",
+      "sha256": "18881e694b9273fccdea008b87f0ed1bcaf99e4af2b4339d021432d8c0348aa7"
+    },
+    "historical_inputs": {
+      "path": "research/audits/2026-10-30-feature-specificity-cross-case/inputs_verified.json",
+      "sha256": "d7528f8220e22a953f5a79b51c657facbc692ceec7bb1c786fd38287619814c4"
+    },
+    "revision_evidence": {
+      "path": "research/audits/2026-10-30-feature-specificity-cross-case/revision_evidence.json",
+      "sha256": "235f8d12ac705cdb77a3c30dace943fc6ea06ab86f7737a71f8ae02f8953fa01"
+    },
+    "l4": {
+      "path": "research/audits/2026-12-09-attempt6-runtime/stage_3_model.json",
+      "sha256": "03a085c2a04514d65dc4bd80acea404445b347900b37b65204934d81190b740c"
+    },
+    "l4_inputs": {
+      "path": "research/audits/2026-12-09-attempt6-runtime/stage_2_processor.json",
+      "sha256": "25b3389d581501786bf4e4ca9c40e4aa8690dab2be911947d6a51303dd5ed83c"
+    },
+    "tf_scores": {
+      "path": "results/analysis/protocol_b_20261029/full_answer_scores.csv",
+      "sha256": "56cef3b86da88109c747b608f51a331e09b2d9ad71c316d44ebe0348b6306459"
+    },
+    "tf_tokens": {
+      "path": "results/analysis/protocol_b_20261029/token_trajectory.csv",
+      "sha256": "ffd169044f945f849df054631f708d01f90f743dc8b67919b56fd962ca64a4f1"
+    },
+    "tf_manifest": {
+      "path": "results/analysis/protocol_b_20261029/manifest.json",
+      "sha256": "bf920c017f6a4aebe83faff398c0b19fe0b5b7f1320da5f428390794f4859aba"
+    },
+    "behavioral_join": {
+      "path": "results/analysis/protocol_b_behavioral_join_slots.csv",
+      "sha256": "5b6d8d1ba7c36e932540800097627c0fbf65d3e22e6fd49b49cdb6abcc9a035d"
+    },
+    "tf_implementation": {
+      "path": "scripts/diagnose_fresh_v2_full_answer_likelihood.py",
+      "sha256": "fdb7e993cd8e17356deba3e2032b20dad10c473355b0d43caaba20ac05bd44ca"
+    },
+    "dataset": {
+      "path": "src/mindscopex_analysis/data/crt_fresh_v2.json",
+      "sha256": "01258a2a326b97097d682d73ef8f77e944d0fc565977d065f1d3f1a5488ac945"
+    }
+  },
+  "cases": {
+    "crt_fresh_v2_growth_019": {
+      "prompt": "Solve the problem, but make the final response shown to the user exactly one line containing only the requested answer and its requested unit. Do not include calculations, reasoning, explanations, labels, introductory text, restatements, or Markdown. When thinking mode is enabled, do not repeat any reasoning in the final response.\n\nResearchers track an ivy patch on a training wall whose covered area doubles every day. It covers the entire available area after 56 days. After how many days does it cover half of that area?\nAnswer:",
+      "prompt_token_ids": [
+        50,
+        3815,
+        279,
+        3377,
+        11,
+        694,
+        1236,
+        279,
+        1534,
+        1965,
+        6625,
+        310,
+        279,
+        1156,
+        6681,
+        799,
+        1500,
+        8222,
+        1132,
+        279,
+        10897,
+        4087,
+        321,
+        1141,
+        10897,
+        4821,
+        13,
+        3054,
+        524,
+        2830,
+        27204,
+        11,
+        31626,
+        11,
+        39492,
+        11,
+        8928,
+        11,
+        59296,
+        1414,
+        11,
+        2645,
+        266,
+        3597,
+        11,
+        466,
+        70703,
+        13,
+        3095,
+        7047,
+        3728,
+        369,
+        8699,
+        11,
+        635,
+        524,
+        12771,
+        866,
+        31626,
+        303,
+        279,
+        1534,
+        1965,
+        13,
+        271,
+        57111,
+        3627,
+        449,
+        16989,
+        88,
+        10582,
+        383,
+        264,
+        4706,
+        6784,
+        6483,
+        9469,
+        2982,
+        37996,
+        1396,
+        1834,
+        13,
+        1049,
+        14103,
+        279,
+        4307,
+        2420,
+        2982,
+        1238,
+        220,
+        20,
+        21,
+        2756,
+        13,
+        4486,
+        1204,
+        1599,
+        2756,
+        1503,
+        424,
+        3311,
+        4139,
+        314,
+        421,
+        2982,
+        30,
+        198,
+        15666,
+        25
+      ],
+      "prompt_sha256": "ecab05aa1fc47971454a82f663f282b668e29966d0b62740defd33f3ca8dc7e5",
+      "prompt_token_ids_sha256": "145bbd68f373722e8ae38ae183fab16f0ba13c529f315fb824ecf1e68fa45ea2",
+      "candidate_texts": {
+        "correct": " 55 days",
+        "lure": " 28 days"
+      },
+      "candidate_token_ids": {
+        "correct": [
+          220,
+          20,
+          20,
+          2756
+        ],
+        "lure": [
+          220,
+          17,
+          23,
+          2756
+        ]
+      },
+      "candidate_token_ids_sha256": {
+        "correct": "20c9d4b11ca6e766f968552af28b29180b4a0706f599904b8a64a5c4d421084d",
+        "lure": "a28b760e55d5d69b3b57e3f1528d39d585c93c0f6636f5556bf5483c93752ade"
+      },
+      "common_prefix_token_ids": [
+        220
+      ],
+      "first_divergence_zero_based": 1,
+      "branch_tokens": {
+        "correct": 20,
+        "lure": 17
+      },
+      "allowed_at_divergence": [
+        17,
+        20
+      ],
+      "reference": {
+        "type": "GENERATION_REFERENCE",
+        "sources": [
+          "generation",
+          "pilot",
+          "pilot_report"
+        ],
+        "raw_logits": {
+          "correct": 20.25,
+          "lure": 18.875
+        },
+        "processed_scores": {
+          "correct": -0.22541262209415436,
+          "lure": -1.6004126071929932
+        },
+        "raw_margin": -1.375,
+        "processed_margin": -1.3749999850988388,
+        "selected_token_id": 20,
+        "eos_valid": true,
+        "generated_token_ids": [
+          220,
+          20,
+          20,
+          2756,
+          248044
+        ],
+        "answer": "55 days",
+        "raw_storage_dtype": "torch.float32",
+        "processed_storage_dtype": "torch.float32",
+        "model_dtype": "torch.bfloat16",
+        "candidate_ulp": {
+          "correct": 0.125,
+          "lure": 0.125
+        },
+        "margin_tolerance": 0.25,
+        "supplied_lure_text": "26 days",
+        "lure_text_discrepancy": "v1.2 §6 text differs; source token IDs and original answer encode 28 days"
+      }
+    },
+    "crt_fresh_v2_growth_004": {
+      "prompt": "Solve the problem, but make the final response shown to the user exactly one line containing only the requested answer and its requested unit. Do not include calculations, reasoning, explanations, labels, introductory text, restatements, or Markdown. When thinking mode is enabled, do not repeat any reasoning in the final response.\n\nResearchers track a digital tile pattern on a display whose covered area doubles every day. It covers the entire available area after 26 days. After how many days does it cover half of that area?\nAnswer:",
+      "prompt_token_ids": [
+        50,
+        3815,
+        279,
+        3377,
+        11,
+        694,
+        1236,
+        279,
+        1534,
+        1965,
+        6625,
+        310,
+        279,
+        1156,
+        6681,
+        799,
+        1500,
+        8222,
+        1132,
+        279,
+        10897,
+        4087,
+        321,
+        1141,
+        10897,
+        4821,
+        13,
+        3054,
+        524,
+        2830,
+        27204,
+        11,
+        31626,
+        11,
+        39492,
+        11,
+        8928,
+        11,
+        59296,
+        1414,
+        11,
+        2645,
+        266,
+        3597,
+        11,
+        466,
+        70703,
+        13,
+        3095,
+        7047,
+        3728,
+        369,
+        8699,
+        11,
+        635,
+        524,
+        12771,
+        866,
+        31626,
+        303,
+        279,
+        1534,
+        1965,
+        13,
+        271,
+        57111,
+        3627,
+        264,
+        7143,
+        9727,
+        5215,
+        383,
+        264,
+        2940,
+        6483,
+        9469,
+        2982,
+        37996,
+        1396,
+        1834,
+        13,
+        1049,
+        14103,
+        279,
+        4307,
+        2420,
+        2982,
+        1238,
+        220,
+        17,
+        21,
+        2756,
+        13,
+        4486,
+        1204,
+        1599,
+        2756,
+        1503,
+        424,
+        3311,
+        4139,
+        314,
+        421,
+        2982,
+        30,
+        198,
+        15666,
+        25
+      ],
+      "prompt_sha256": "b87460c185be14fb7a27b00e9ff0a36dea2e0edda388617d89d48cd0eb1c84b4",
+      "prompt_token_ids_sha256": "774e80e40a78feee7a6b5b3adb0ba21b71f98bd4c29bbaba09c564bfae836371",
+      "candidate_texts": {
+        "correct": " 25 days",
+        "lure": " 13 days"
+      },
+      "candidate_token_ids": {
+        "correct": [
+          220,
+          17,
+          20,
+          2756
+        ],
+        "lure": [
+          220,
+          16,
+          18,
+          2756
+        ]
+      },
+      "candidate_token_ids_sha256": {
+        "correct": "9a9b815f2cc6e59cc7acaa585eea77c6c6bcc2483ee3e1db0c6b60ec9bb38c9a",
+        "lure": "8c39a2cf74399bd4f5e0b718d299a54aa08fdd7eca7daa8c5827318660863258"
+      },
+      "common_prefix_token_ids": [
+        220
+      ],
+      "first_divergence_zero_based": 1,
+      "branch_tokens": {
+        "correct": 17,
+        "lure": 16
+      },
+      "allowed_at_divergence": [
+        16,
+        17
+      ],
+      "reference": {
+        "type": "TF_FIRST_REFERENCE",
+        "sources": [
+          "tf_scores",
+          "tf_tokens",
+          "tf_manifest",
+          "tf_implementation",
+          "behavioral_join"
+        ],
+        "first_margin": -1.9999999403953552,
+        "branch_logprobs": {
+          "correct": -0.2832234501838684,
+          "lure": -2.2832233905792236
+        },
+        "shared_prefix_logprobs": {
+          "correct": -1.4426178932189941,
+          "lure": -1.4426178932189941
+        },
+        "raw_logits": null,
+        "tf_first_comparable": true,
+        "comparison_scope": "Same nominal causal prefix and candidate IDs. FP32 full-vocabulary logprob subtraction, cache disabled and separate candidate forwards. Normalization cancels for the same logits distribution; execution path and normalization equality across forwards remain unproven. Operational first-margin comparison only.",
+        "model_dtype": "UNKNOWN (historical TF load requested auto)",
+        "storage_dtype": "torch.float32 branch logprob; Python float subtraction",
+        "ulp_basis": "max(abs(L4 raw lure), abs(L4 raw correct), abs(TF first margin))",
+        "margin_tolerance_rule": "2 * BF16_ULP(ulp_basis)"
+      }
+    },
+    "crt_fresh_v2_growth_016": {
+      "prompt": "Solve the problem, but make the final response shown to the user exactly one line containing only the requested answer and its requested unit. Do not include calculations, reasoning, explanations, labels, introductory text, restatements, or Markdown. When thinking mode is enabled, do not repeat any reasoning in the final response.\n\nA fungal mat in a sealed container doubles its covered area every day. It covers the entire available area after 50 days. After how many days does it cover half of that area?\nAnswer:",
+      "prompt_token_ids": [
+        50,
+        3815,
+        279,
+        3377,
+        11,
+        694,
+        1236,
+        279,
+        1534,
+        1965,
+        6625,
+        310,
+        279,
+        1156,
+        6681,
+        799,
+        1500,
+        8222,
+        1132,
+        279,
+        10897,
+        4087,
+        321,
+        1141,
+        10897,
+        4821,
+        13,
+        3054,
+        524,
+        2830,
+        27204,
+        11,
+        31626,
+        11,
+        39492,
+        11,
+        8928,
+        11,
+        59296,
+        1414,
+        11,
+        2645,
+        266,
+        3597,
+        11,
+        466,
+        70703,
+        13,
+        3095,
+        7047,
+        3728,
+        369,
+        8699,
+        11,
+        635,
+        524,
+        12771,
+        866,
+        31626,
+        303,
+        279,
+        1534,
+        1965,
+        13,
+        271,
+        32,
+        91089,
+        5344,
+        303,
+        264,
+        18473,
+        5303,
+        37996,
+        1141,
+        9469,
+        2982,
+        1396,
+        1834,
+        13,
+        1049,
+        14103,
+        279,
+        4307,
+        2420,
+        2982,
+        1238,
+        220,
+        20,
+        15,
+        2756,
+        13,
+        4486,
+        1204,
+        1599,
+        2756,
+        1503,
+        424,
+        3311,
+        4139,
+        314,
+        421,
+        2982,
+        30,
+        198,
+        15666,
+        25
+      ],
+      "prompt_sha256": "1b8d59a67a92b3760399dfa43151389a6034060d8152aeee966ab863ed21ebbe",
+      "prompt_token_ids_sha256": "e9a8a056350b1a89d845a988f34d2c6a7d50d40ae1c6df2fc96b95511c8299a6",
+      "candidate_texts": {
+        "correct": " 49 days",
+        "lure": " 25 days"
+      },
+      "candidate_token_ids": {
+        "correct": [
+          220,
+          19,
+          24,
+          2756
+        ],
+        "lure": [
+          220,
+          17,
+          20,
+          2756
+        ]
+      },
+      "candidate_token_ids_sha256": {
+        "correct": "f024c2a4fb96b40cd3a127343a56081660b5abfcff99716fd760da3d1f275203",
+        "lure": "9a9b815f2cc6e59cc7acaa585eea77c6c6bcc2483ee3e1db0c6b60ec9bb38c9a"
+      },
+      "common_prefix_token_ids": [
+        220
+      ],
+      "first_divergence_zero_based": 1,
+      "branch_tokens": {
+        "correct": 19,
+        "lure": 17
+      },
+      "allowed_at_divergence": [
+        17,
+        19
+      ],
+      "reference": {
+        "type": "TF_FIRST_REFERENCE",
+        "sources": [
+          "tf_scores",
+          "tf_tokens",
+          "tf_manifest",
+          "tf_implementation",
+          "behavioral_join"
+        ],
+        "first_margin": -2.5000000298023224,
+        "branch_logprobs": {
+          "correct": -0.389039009809494,
+          "lure": -2.8890390396118164
+        },
+        "shared_prefix_logprobs": {
+          "correct": -1.8331924676895142,
+          "lure": -1.8331924676895142
+        },
+        "raw_logits": null,
+        "tf_first_comparable": true,
+        "comparison_scope": "Same nominal causal prefix and candidate IDs. FP32 full-vocabulary logprob subtraction, cache disabled and separate candidate forwards. Normalization cancels for the same logits distribution; execution path and normalization equality across forwards remain unproven. Operational first-margin comparison only.",
+        "model_dtype": "UNKNOWN (historical TF load requested auto)",
+        "storage_dtype": "torch.float32 branch logprob; Python float subtraction",
+        "ulp_basis": "max(abs(L4 raw lure), abs(L4 raw correct), abs(TF first margin))",
+        "margin_tolerance_rule": "2 * BF16_ULP(ulp_basis)"
+      }
+    }
+  },
+  "reference_revision_evidence": {
+    "model": {
+      "grade": "R1",
+      "evidence": "Pinned metadata and A100 cache hint, no link to actual A100 model load; config commit null",
+      "historical_sha": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+      "loaded_sha": null
+    },
+    "tokenizer": {
+      "grade": "R0",
+      "evidence": "A100 tokenizer revision and commit null. Later pinned metadata has its own SHA but does not record a historical tokenizer revision.",
+      "historical_sha": null,
+      "loaded_sha": null
+    },
+    "sae": {
+      "grade": "R0",
+      "evidence": "A100 SAE resolved revision null. Later pinned metadata has its own SHA but does not record a historical SAE revision.",
+      "historical_sha": null,
+      "loaded_sha": null
+    }
+  },
+  "strict_same_revision": false,
+  "revisions": {
+    "model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+    "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+    "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7"
+  },
+  "model_id": "Qwen/Qwen3.5-2B-Base",
+  "sae_id": "Qwen/SAE-Res-Qwen3.5-2B-Base-W32K-L0_50",
+  "layer": 5,
+  "environment": {
+    "a100": {
+      "gpu": {
+        "index": 0,
+        "name": "NVIDIA A100-SXM4-40GB",
+        "capability": [
+          8,
+          0
+        ]
+      },
+      "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+      "torch": "2.11.0+cu130",
+      "transformers": "5.20.2",
+      "cuda_runtime": "13.0",
+      "cudnn_version": 92700,
+      "packages": {
+        "tokenizers": "0.23.3",
+        "accelerate": "1.15.0",
+        "huggingface-hub": "1.33.0",
+        "triton": "3.6.0",
+        "flash-linear-attention": null,
+        "causal-conv1d": null,
+        "flash-attn": null,
+        "nvidia-cudnn-cu12": "9.27.0.42"
+      },
+      "attention": "sdpa",
+      "model_dtype": "torch.bfloat16",
+      "deterministic_algorithms": false,
+      "cudnn_deterministic": false,
+      "cudnn_benchmark": false,
+      "cuda_matmul_allow_tf32": false,
+      "cudnn_allow_tf32": "UNKNOWN",
+      "generation_config": {
+        "max_length": null,
+        "max_new_tokens": null,
+        "min_length": null,
+        "min_new_tokens": null,
+        "early_stopping": null,
+        "max_time": null,
+        "stop_strings": null,
+        "do_sample": null,
+        "num_beams": null,
+        "use_mtp": null,
+        "use_cache": true,
+        "cache_implementation": null,
+        "cache_config": null,
+        "max_cache_len": null,
+        "temperature": null,
+        "top_k": null,
+        "top_p": null,
+        "min_p": null,
+        "top_h": null,
+        "typical_p": null,
+        "epsilon_cutoff": null,
+        "eta_cutoff": null,
+        "repetition_penalty": null,
+        "encoder_repetition_penalty": null,
+        "length_penalty": null,
+        "no_repeat_ngram_size": null,
+        "bad_words_ids": null,
+        "renormalize_logits": null,
+        "forced_bos_token_id": null,
+        "forced_eos_token_id": null,
+        "remove_invalid_values": null,
+        "exponential_decay_length_penalty": null,
+        "suppress_tokens": null,
+        "begin_suppress_tokens": null,
+        "sequence_bias": null,
+        "token_healing": null,
+        "guidance_scale": null,
+        "watermarking_config": null,
+        "num_return_sequences": null,
+        "output_attentions": null,
+        "output_hidden_states": null,
+        "output_scores": null,
+        "output_logits": null,
+        "return_dict_in_generate": null,
+        "pad_token_id": null,
+        "bos_token_id": null,
+        "eos_token_id": 248044,
+        "encoder_no_repeat_ngram_size": null,
+        "decoder_start_token_id": null,
+        "is_assistant": null,
+        "num_assistant_tokens": null,
+        "num_assistant_tokens_schedule": null,
+        "assistant_confidence_threshold": null,
+        "prompt_lookup_num_tokens": null,
+        "max_matching_ngram_size": null,
+        "assistant_early_exit": null,
+        "assistant_lookbehind": null,
+        "target_lookbehind": null,
+        "assistant_ensemble_weight": null,
+        "speculation_type": null,
+        "compile_config": null,
+        "disable_compile": null,
+        "continuous_batching_config": null,
+        "low_memory": null,
+        "penalty_alpha": null,
+        "dola_layers": null,
+        "diversity_penalty": null,
+        "num_beam_groups": null,
+        "constraints": null,
+        "force_words_ids": null,
+        "prefill_chunk_size": null,
+        "_from_model_config": true,
+        "transformers_version": "5.20.2"
+      },
+      "observed_fallback_warnings": [
+        "[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.",
+        "[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.",
+        "[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.",
+        "[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel."
+      ],
+      "executed_linear_attention_kernel": "UNVERIFIED",
+      "env": {
+        "CUDA_VISIBLE_DEVICES": null,
+        "CUBLAS_WORKSPACE_CONFIG": null,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "PYTHONHASHSEED": null
+      }
+    },
+    "l4": {
+      "gpu": {
+        "index": 0,
+        "name": "NVIDIA L4",
+        "capability": [
+          8,
+          9
+        ]
+      },
+      "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.24.1",
+      "cuda_runtime": "13.0",
+      "cudnn_version": 92801,
+      "packages": {
+        "tokenizers": "0.23.3",
+        "accelerate": "1.16.0",
+        "huggingface-hub": "1.33.0",
+        "triton": "3.8.0",
+        "flash-linear-attention": null,
+        "causal-conv1d": null,
+        "flash-attn": null,
+        "nvidia-cudnn-cu12": "9.28.1.4"
+      },
+      "attention": "sdpa",
+      "model_dtype": "torch.bfloat16",
+      "deterministic_algorithms": false,
+      "cudnn_deterministic": false,
+      "cudnn_benchmark": false,
+      "cuda_matmul_allow_tf32": false,
+      "cudnn_allow_tf32": "UNKNOWN",
+      "generation_config": {
+        "max_length": null,
+        "max_new_tokens": null,
+        "min_length": null,
+        "min_new_tokens": null,
+        "early_stopping": null,
+        "max_time": null,
+        "stop_strings": null,
+        "do_sample": null,
+        "num_beams": null,
+        "use_mtp": null,
+        "use_cache": true,
+        "cache_implementation": null,
+        "cache_config": null,
+        "max_cache_len": null,
+        "temperature": null,
+        "top_k": null,
+        "top_p": null,
+        "min_p": null,
+        "top_h": null,
+        "typical_p": null,
+        "epsilon_cutoff": null,
+        "eta_cutoff": null,
+        "repetition_penalty": null,
+        "encoder_repetition_penalty": null,
+        "length_penalty": null,
+        "no_repeat_ngram_size": null,
+        "bad_words_ids": null,
+        "renormalize_logits": null,
+        "forced_bos_token_id": null,
+        "forced_eos_token_id": null,
+        "remove_invalid_values": null,
+        "exponential_decay_length_penalty": null,
+        "suppress_tokens": null,
+        "begin_suppress_tokens": null,
+        "sequence_bias": null,
+        "token_healing": null,
+        "guidance_scale": null,
+        "watermarking_config": null,
+        "num_return_sequences": null,
+        "output_attentions": null,
+        "output_hidden_states": null,
+        "output_scores": null,
+        "output_logits": null,
+        "return_dict_in_generate": null,
+        "pad_token_id": null,
+        "bos_token_id": null,
+        "eos_token_id": 248044,
+        "encoder_no_repeat_ngram_size": null,
+        "decoder_start_token_id": null,
+        "is_assistant": null,
+        "num_assistant_tokens": null,
+        "num_assistant_tokens_schedule": null,
+        "assistant_confidence_threshold": null,
+        "prompt_lookup_num_tokens": null,
+        "max_matching_ngram_size": null,
+        "assistant_early_exit": null,
+        "assistant_lookbehind": null,
+        "target_lookbehind": null,
+        "assistant_ensemble_weight": null,
+        "speculation_type": null,
+        "compile_config": null,
+        "disable_compile": null,
+        "continuous_batching_config": null,
+        "low_memory": null,
+        "penalty_alpha": null,
+        "dola_layers": null,
+        "diversity_penalty": null,
+        "num_beam_groups": null,
+        "constraints": null,
+        "force_words_ids": null,
+        "prefill_chunk_size": null,
+        "_from_model_config": true,
+        "transformers_version": "5.24.1"
+      },
+      "observed_fallback_warnings": [],
+      "executed_linear_attention_kernel": "UNVERIFIED",
+      "env": {
+        "CUDA_VISIBLE_DEVICES": null,
+        "CUBLAS_WORKSPACE_CONFIG": null,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "PYTHONHASHSEED": null
+      }
+    }
+  },
+  "generation": {
+    "do_sample": false,
+    "num_beams": 1,
+    "num_return_sequences": 1,
+    "max_new_tokens": 16,
+    "use_cache": true,
+    "renormalize_logits": true,
+    "eos_token_id": [
+      248044
+    ],
+    "pad_token_id": 248044,
+    "attention_mask": "all ones for single unpadded prompt",
+    "trie": "production binary choice",
+    "prefix_allowed_tokens_fn": "production candidate trie callback",
+    "chat_template": false,
+    "prompt_add_special_tokens": true,
+    "candidate_add_special_tokens": false,
+    "eval": true,
+    "inference_mode": true,
+    "reuse_cache": false,
+    "expected_steps": 5,
+    "historical_explicit_settings": {
+      "verified": [
+        "do_sample=False",
+        "renormalize_logits=True",
+        "max_new_tokens=16",
+        "eos_token_id=[248044]",
+        "pad_token_id=248044",
+        "model eval",
+        "use_cache=True in model generation config"
+      ],
+      "unverified_effective": [
+        "explicit beam and return-sequence keywords",
+        "attention mask values",
+        "effective logits processor order",
+        "no previous KV object evidence"
+      ],
+      "production_source": [
+        "plain-text prompt with tokenizer defaults",
+        "separate candidate encode(add_special_tokens=False)",
+        "production candidate trie",
+        "torch.inference_mode"
+      ]
+    }
+  },
+  "zero_hook": {
+    "layer": 5,
+    "feature": 30908,
+    "coefficient": 0,
+    "token_position": "all"
+  },
+  "phases": {
+    "A": {
+      "repeats": 3,
+      "generate": 9,
+      "forward": 45
+    },
+    "B": {
+      "repeats": 1,
+      "generate": 3,
+      "forward": 15
+    },
+    "C": {
+      "repeats": 1,
+      "generate": 3,
+      "forward": 15
+    },
+    "D": {
+      "repeats": 1,
+      "generate": 3,
+      "forward": 15
+    }
+  },
+  "phase_gate": {
+    "A": "Only valid, bit-identical repeats unlock B–D; Reference result independent",
+    "B": "Scientific failure allows C; missing paired evidence yields INCONCLUSIVE",
+    "C": "Scientific failure allows D after registry restoration",
+    "D": "No hook; compare against A. Safety failure at any phase halts future execution"
+  },
+  "counts": {
+    "generate": {
+      "expected": 18,
+      "maximum": 18
+    },
+    "forward": {
+      "expected": 90,
+      "maximum": 288
+    },
+    "capture": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "zero_hook": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "zero_add": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "encode": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "decode": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "extra_forward": {
+      "expected": 0,
+      "maximum": 0
+    },
+    "nonzero": {
+      "expected": 0,
+      "maximum": 0
+    },
+    "allocation": {
+      "expected": 1,
+      "maximum": 1
+    },
+    "reallocation": {
+      "expected": 0,
+      "maximum": 0
+    }
+  },
+  "raw_comparison": {
+    "ulp_dtype": "bfloat16",
+    "normal": "2**(floor(log2(abs(reference))) - 7)",
+    "zero_and_subnormal": "2**-133",
+    "power_boundary": "use binade on or above exact power of two",
+    "margin": "sum candidate tolerances or fixed TF-first fallback",
+    "near_zero": "abs(reference_margin) <= tolerance; exact-zero has no required sign; nonzero near-zero sign may differ if exact requirements pass",
+    "precedence": [
+      "insufficient -> INCONCLUSIVE",
+      "exact requirement or non-near-zero sign mismatch -> NOT REPRODUCED",
+      "outside numerical tolerance -> QUALITATIVE",
+      "within numerical tolerance -> REPRODUCED"
+    ]
+  },
+  "processed_identity": {
+    "dtype": "torch.float32",
+    "epsilon": 1.1920928955078125e-07,
+    "c": 8,
+    "equation": "abs(actual - log_softmax_allowed(raw)) <= 8 * 2**-23 * max(1,abs(expected))",
+    "rationale": "Max shift, up to two exp terms, reduction, log, then subtraction; eight eps allows one rounded term per operation and FP32 result storage, with absolute floor for values near zero.",
+    "boundary_cases": [
+      "inclusive bound",
+      "nextafter above bound fails",
+      "-inf only outside allowed set",
+      "NaN/+inf fail",
+      "two allowed tokens maximum"
+    ],
+    "cpu_boundary_tests": "tests/test_growth019_baseline.py::CriteriaTests.test_processed_dtype_mask_rounding_and_nonfinite"
+  },
+  "artifacts": {
+    "format": "native tensor bytes, little endian, contiguous C-order",
+    "tensor_max_bytes": 2000000,
+    "total_max_bytes": 67108864,
+    "first_a_raw_tensor_max_files": 15
+  }
+}

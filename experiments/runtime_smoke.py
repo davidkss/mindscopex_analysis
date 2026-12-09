@@ -397,6 +397,10 @@ def require_allocation_authorized(plan):
 def claim_authorization(plan, directory, **context):
     """Consume before external side effects. Never release a failed attempt's claim."""
     require_allocation_authorized(plan)
+    return _write_authorization_claim(plan, directory, **context)
+
+
+def _write_authorization_claim(plan, directory, **context):
     directory = Path(directory)
     if any(p.is_symlink() for p in (directory, *directory.parents)):
         raise FileExistsError('Refusing symlink authorization ledger')
@@ -524,12 +528,15 @@ def execute_stages(plan,backend,run_dir):
 class RuntimeBackend:
     """Real pinned loading implementation; instantiated only after explicit allocation approval."""
     def __init__(self,plan):
-        require_allocation_authorized(plan)
+        self._require_plan(plan)
         self.plan=copy.deepcopy(plan);self.revisions=plan['study_manifest']['revisions']
         self.metadata=json.loads((ROOT/plan['study_manifest']['revision_evidence_path']).read_text())
         self.plan['started_at']=datetime.now(timezone.utc).isoformat()
         self.actual_generate_attempts=0;self.synthetic_hook_module_forward_attempts=0;self.snapshots={};self.file_records={}
         self.blocked_generate_attempts=0;self.blocked_model_forward_attempts=0
+
+    def _require_plan(self, plan):
+        require_allocation_authorized(plan)
 
     def metrics(self):
         if not hasattr(self,'torch'):return dict(status='CUDA not initialized')

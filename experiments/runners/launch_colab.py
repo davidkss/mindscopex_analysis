@@ -28,6 +28,7 @@ from experiments.runners.remote_bootstrap import render_bootstrap  # noqa: E402
 
 JOB_PATHS = {
     "first_divergence_trace": "experiments/jobs/first_divergence_trace.py",
+    "growth019_baseline": "experiments/jobs/growth019_baseline.py",
     "crt_text_responses": "experiments/jobs/crt_text_responses.py",
     "cross_layer_siblings": "experiments/jobs/cross_layer_siblings.py",
     "feature_diagnostics": "experiments/jobs/feature_diagnostics.py",
@@ -298,6 +299,17 @@ def recover_validation_artifacts(session, remote_output_root, name, local_run_di
                      'partial_file_integrity.json']
         filenames += [f'stage_{i}_{stage}.json' for i, stage in enumerate(
             ('files', 'processor', 'model', 'sae', 'hook'), 1)]
+        if name == "growth019_baseline_l4_2b":
+            filenames = ["job.log", "job_manifest.json", "execution_manifest.json",
+                         "environment.json", "result.json", "artifact_inventory.json"]
+            filenames += [f"load_{stage}.json" for stage in ("files", "processor", "model", "sae")]
+            filenames += [f"phase_{phase}.json" for phase in "ABCD"]
+            filenames += [
+                f"{phase}-crt_fresh_v2_growth_{case}-{i}.json" for phase in "ABCD"
+                for case in ("019", "004", "016") for i in range(3 if phase == "A" else 1)
+            ]
+            filenames += [f"A-crt_fresh_v2_growth_{case}-0-raw-{i}.bin"
+                          for case in ("019", "004", "016") for i in range(5)]
         for filename in filenames:
             remote = f"{remote_output_root}/{name}/{filename}"
             try:
@@ -346,7 +358,12 @@ def launch_validation_once(*, prepared, root, session, gpu, local_run_dir,
     from experiments.runtime_smoke import claim_authorization, require_allocation_authorized
     from experiments.runners.validation_cli_environment import verify_validation_cli_environment
 
-    require_allocation_authorized(prepared)
+    if prepared.get("baseline") is True:
+        from experiments.growth019_baseline_policy import claim, require_approved
+        require_approved(prepared, root=root)
+        claim_authorization = claim
+    else:
+        require_allocation_authorized(prepared)
     policy = prepared['authorization_policy']
     if session != policy.get('session') or gpu != policy['gpu']:
         raise ValueError('Validation allocation session/GPU mismatch')
@@ -398,6 +415,32 @@ def launch_validation_once(*, prepared, root, session, gpu, local_run_dir,
     manifest = Path(recovery['artifact_dir']) / 'job_manifest.json'
     if not manifest.is_file() or json.loads(manifest.read_text()).get('status') != 'succeeded':
         raise RuntimeError(f'Trace artifacts do not confirm success; inspect {local_run_dir}')
+    if prepared.get("baseline") is True:
+        evidence = json.loads(manifest.read_text())
+        keys = ("authorization_id", "authorization_sha256", "criteria_sha256", "config_sha256",
+                "source_content_sha256", "run_id")
+        if any(evidence.get(key) != prepared[key] for key in keys):
+            raise RuntimeError("Recovered Baseline job does not match Launcher provenance")
+        folder = manifest.parent
+        inventory = json.loads((folder / "artifact_inventory.json").read_text())
+        for filename, fingerprint in inventory.items():
+            if Path(filename).name != filename or (folder / filename).is_symlink():
+                raise RuntimeError("Unsafe Baseline artifact inventory")
+            data = (folder / filename).read_bytes()
+            if len(data) != fingerprint["nbytes"] or hashlib.sha256(data).hexdigest() != fingerprint["sha256"]:
+                raise RuntimeError(f"Recovered Baseline artifact mismatch: {filename}")
+        if set(inventory) != {p.name for p in folder.iterdir()} - {
+                "job.log", "job_manifest.json", "artifact_inventory.json"}:
+            raise RuntimeError("Baseline artifact inventory is incomplete")
+        allocation = json.loads((local_run_dir / "allocation_attempt.json").read_text())
+        if allocation.get("allocation_attempts") != 1 or allocation.get("status") != "command_succeeded":
+            raise RuntimeError("Baseline logical allocation count did not match the approval")
+        write_local_manifest(local_run_dir / "baseline_launcher_verification.json", {
+            "status": "verified", "logical_allocation_attempts": 1, "automatic_reallocations": 0,
+            "source_archive_sha256": hashlib.sha256((local_run_dir / "source.zip").read_bytes()).hexdigest(),
+            "remote_artifact_inventory_sha256": hashlib.sha256((folder / "artifact_inventory.json").read_bytes()).hexdigest(),
+            "technical": evidence["technical"],
+        })
     return local_run_dir
 
 
@@ -448,23 +491,30 @@ def launch_one(
         elif prepared.get("cross_case") and not dry_run:
             from experiments.feature_specificity_cross_case import require_ready
             require_ready(prepared)  # Revision blockers must stop before GPU allocation.
-        if strict_validation:
-            policy = prepared["authorization_policy"]
-            approved_gpu = policy["gpu"]
-            if (allocation_attempts != 1 or gpu != approved_gpu or tpu
-                    or keep_session or allocation_retry_delay != 0):
-                raise ValueError(
-                    f"Validation-only requires {approved_gpu}, exactly one allocation attempt, "
-                    "no keep override, and zero retry delay"
-                )
-            if exec_timeout != policy.get("exec_timeout_seconds", exec_timeout):
-                raise ValueError("Validation execution timeout differs from the approved policy")
-        if prepared.get("authorization_policy", {}).get("session"):
-            if session != prepared["authorization_policy"]["session"]:
-                raise ValueError("Validation session name mismatch")
+
+    if job == "growth019_baseline":
+        from experiments.growth019_baseline_policy import build_plan, require_approved
+        prepared = build_plan(config_path, root=root)
+        strict_validation = True
+        if not dry_run:
+            require_approved(prepared, root=root)
+    if strict_validation:
+        policy = prepared["authorization_policy"]
+        approved_gpu = policy["gpu"]
+        if (allocation_attempts != 1 or gpu != approved_gpu or tpu
+                or keep_session or allocation_retry_delay != 0):
+            raise ValueError(
+                f"Validation-only requires {approved_gpu}, exactly one allocation attempt, "
+                "no keep override, and zero retry delay"
+            )
+        if exec_timeout != policy.get("exec_timeout_seconds", exec_timeout):
+            raise ValueError("Validation execution timeout differs from the approved policy")
+    if job in ("first_divergence_trace", "growth019_baseline") and prepared.get("authorization_policy", {}).get("session"):
+        if session != prepared["authorization_policy"]["session"]:
+            raise ValueError("Validation session name mismatch")
 
     local_run_dir = root / "results" / "runs" / f"{timestamp()}_{name}"
-    local_run_dir.mkdir(parents=True, exist_ok=(job not in {"matched_branch_margin", "full_answer_likelihood", "first_divergence_trace"}))
+    local_run_dir.mkdir(parents=True, exist_ok=(job not in {"matched_branch_margin", "full_answer_likelihood", "first_divergence_trace", "growth019_baseline"}))
     local_config = local_run_dir / "config.toml"
     shutil.copyfile(config_path, local_config)
 
@@ -509,6 +559,9 @@ def launch_one(
 
     if source == "archive":
         make_source_archive(root, local_run_dir / "source.zip")
+        if job == "growth019_baseline":
+            from experiments.growth019_baseline_policy import include_and_verify_archive
+            include_and_verify_archive(root, local_run_dir / "source.zip", prepared)
         if job == "first_divergence_trace":
             from experiments.jobs.first_divergence_trace import include_reference_inputs
             if "cross_case" in config or "runtime_smoke" in config:
@@ -519,6 +572,9 @@ def launch_one(
     elif source != "git":
         raise ValueError(f"Unknown [remote].source={source!r}")
 
+    if job == "growth019_baseline":
+        payload.update(baseline_session=session, criteria_sha256=prepared["criteria_sha256"],
+                       source_content_sha256=prepared["source_content_sha256"])
     if strict_validation:
         payload['source_archive_sha256'] = hashlib.sha256((local_run_dir/'source.zip').read_bytes()).hexdigest()
         bootstrap.write_text(render_bootstrap(payload), encoding="utf-8")

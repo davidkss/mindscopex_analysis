@@ -196,6 +196,21 @@ def encode_qwen_scope_topk(
     return pre_acts.topk(sae.top_k, dim=-1)
 
 
+def decode_qwen_scope_topk(values: torch.Tensor, indices: torch.Tensor, sae: QwenScopeSAE) -> torch.Tensor:
+    """Reconstruct a residual from sparse production TopK latents and decoder bias."""
+    if values.shape != indices.shape or values.shape[-1] != sae.top_k:
+        raise ValueError("Expected matching TopK values and indices")
+    if sae.W_dec.shape == (sae.d_model, sae.d_sae):
+        decoder = sae.W_dec.T
+    elif sae.W_dec.shape == (sae.d_sae, sae.d_model):
+        decoder = sae.W_dec
+    else:
+        raise ValueError("Unexpected Qwen-Scope decoder dimensions")
+    indices = indices.to(device=decoder.device)
+    values = values.to(device=decoder.device, dtype=decoder.dtype)
+    return (decoder[indices] * values.unsqueeze(-1)).sum(dim=-2) + sae.b_dec
+
+
 def qwen_scope_feature_preactivations(
     residual: torch.Tensor,
     sae: QwenScopeSAE,
@@ -495,21 +510,31 @@ def make_feature_steering_hook(
     coefficient: float = 1.0,
     token_position: Literal["all", "last"] = "last",
     diagnostics: list[dict[str, Any]] | None = None,
+    zero_probe: Any = None,
 ):
     """Create a forward hook that adds SAE decoder feature directions to a residual stream."""
 
-    direction = sae_decoder_direction(
-        sae,
-        feature_ids,
-        [float(coefficient)] * len(feature_ids),
-    )
+    if zero_probe is not None and (coefficient != 0 or token_position != "all"):
+        raise ValueError("Zero probe requires all tokens and a zero coefficient")
+    coefficients = [float(coefficient)] * len(feature_ids)
+    direction = sae_decoder_direction(sae, feature_ids, coefficients) if zero_probe is None else None
+
+    def add_all(edited, vec):
+        return edited + vec
 
     def hook(_module: Any, _inputs: Any, output: Any) -> Any:
         hidden = output[0] if isinstance(output, tuple) else output
-        vec = direction.to(device=hidden.device, dtype=hidden.dtype)
+        vector = (direction if zero_probe is None else
+                  zero_probe.calculate(sae_decoder_direction, sae, feature_ids, coefficients))
+        vec = vector.to(device=hidden.device, dtype=hidden.dtype)
         edited = hidden.clone()
         if token_position == "all":
-            edited = edited + vec
+            if zero_probe is None:
+                edited = add_all(edited, vec)
+            else:
+                with zero_probe.addition(hidden, edited, vec) as confirm:
+                    edited = add_all(edited, vec)
+                    confirm(edited)
         elif token_position == "last":
             edited[:, -1, :] = edited[:, -1, :] + vec
         else:
@@ -529,7 +554,7 @@ def make_feature_steering_hook(
                         f"{prefix}_min": float(finite.min().item()) if finite.numel() else None,
                         f"{prefix}_max": float(finite.max().item()) if finite.numel() else None}
 
-            requested_norm = float(direction.detach().float().norm().item())
+            requested_norm = float(vector.detach().float().norm().item())
             cast_norm = float(vec.detach().float().norm().item())
             import math
 

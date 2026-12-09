@@ -1,0 +1,20 @@
+check	result	detail
+followup	PASS	5 PASS, 0 FAIL, 0 ERROR, 0 SKIP, 6.139s
+baseline targeted	PASS	31 PASS, 0 FAIL, 0 ERROR, 0 SKIP, 16.201s
+existing Validation-only	PASS	107 PASS, 0 FAIL, 0 ERROR, 0 SKIP, 7.426s
+full CPU regression	PASS	861 PASS, 0 FAIL, 0 ERROR, 6 SKIP, 40.429s
+compileall	PASS	exit 0
+Guard self-test	PASS	DNS, socket, Colab and original Claim writes blocked; empty offline HF cache download refused
+real HF Qwen3.5 CPU fixture	SKIPPED	Installed Transformers 4.57.6 lacks transformers.models.qwen3_5
+workspace Transformers	SKIPPED	Transformers not installed in workspace venv
+PENDING Dry-run	PASS	CRC, 725/725 bytes by member, remote calls 0, original claims 0, archive SHA-256 67a51d8e88eb091726948a030534b341a6f8043a08f9aef7dcb029c21d5a3a59
+fixture APPROVED Dry-run	PASS	CRC, 727/727 bytes by member, remote calls 0, original claims 0, archive SHA-256 6e655dbef28242950c1434dd84f7a351c80e1e4188c50f5228cf09a3c92fe5aa
+Final Guard	PASS	29 Guard logs; DNS, socket, Colab, original claim events 0
+initial independent snapshot	PASS	1,711 matched at start; 1,706 unchanged, 5 intended changes
+frozen production/config/preregistration	PASS	10/10 SHA-256 match
+existing results and Claim	PASS	822 matched
+Attempt5/Attempt6 prior audit checksums	PASS	25/25, 38/38 and 19/19
+previous CPU audit checksums	PASS	6/6; its SHA256SUMS unchanged
+prior individual backup	PASS	133/133
+HEAD journal prefix	PASS	11,104 bytes; sole pre-append edit in uncommitted text is the criteria SHA correction
+Archive member delta	PASS	prior two archives +7 prior CPU audit documentation/evidence members

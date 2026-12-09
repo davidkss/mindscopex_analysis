@@ -1,0 +1,7 @@
+check	result	detail
+initial_snapshot	PASS	1526
+unchanged_protected	PASS	1521
+existing_result_and_claim_files	PASS	822
+authorized_tracked_source_changes	PASS	4
+journal_byte_prefix	PASS	1
+prior_attempt6_audit_checksums	PASS	2

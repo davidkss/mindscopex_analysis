@@ -1,0 +1,9 @@
+test	pass	fail	error	skip	seconds	result
+baseline-control	830	0	0	6	20.408	PASS
+targeted	26	0	0	0	12.390	PASS
+existing-validation	107	0	0	0	6.643	PASS
+full-regression	856	0	0	6	36.150	PASS
+installed-cli-preflight	11	0	0	0	0.052	PASS
+compileall	-	-	-	-	-	PASS
+guard-selftest	-	-	-	-	-	PASS
+installed-offline-gate	-	-	-	-	-	PASS

@@ -1,0 +1,7 @@
+{
+  "claim": "results/.authorization_claims/validation-only-20261208-attempt6.json",
+  "authorization_id": "validation-only-20261208-attempt6",
+  "authorization_sha256": "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265",
+  "source_archive_sha256": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+  "automatic_session_cleanup": true
+}

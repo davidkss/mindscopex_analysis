@@ -1,0 +1,59 @@
+{
+  "status": "succeeded",
+  "command": [
+    "/usr/bin/python3",
+    "-u",
+    "<REMOTE_REPO>/experiments/runtime_smoke.py",
+    "--through",
+    "validate",
+    "--authorization",
+    "validation-only-20261208-attempt6",
+    "--output-dir",
+    "<REMOTE_ARTIFACTS>/growth019_pinned_validation_only_20261208_attempt6_2b"
+  ],
+  "expected_generate_calls": 0,
+  "source_files": {
+    "behavior": {
+      "path": "<REMOTE_REPO>/results/analysis/protocol_b_behavioral_join_slots.csv",
+      "sha256": "5b6d8d1ba7c36e932540800097627c0fbf65d3e22e6fd49b49cdb6abcc9a035d"
+    },
+    "scores": {
+      "path": "<REMOTE_REPO>/results/analysis/protocol_b_20261029/full_answer_scores.csv",
+      "sha256": "56cef3b86da88109c747b608f51a331e09b2d9ad71c316d44ebe0348b6306459"
+    },
+    "audit": {
+      "path": "<REMOTE_REPO>/research/audits/2026-10-29-first-divergence/slots.csv",
+      "sha256": "0f712ae63d8dde50ad4e98a6b8804caccca16392626d775414daddd138fddd91"
+    },
+    "protocol_manifest": {
+      "path": "<REMOTE_REPO>/results/analysis/protocol_b_20261029/manifest.json",
+      "sha256": "bf920c017f6a4aebe83faff398c0b19fe0b5b7f1320da5f428390794f4859aba"
+    },
+    "revision_evidence": {
+      "path": "<REMOTE_REPO>/research/audits/2026-10-30-feature-specificity-cross-case/revision_evidence.json",
+      "sha256": "235f8d12ac705cdb77a3c30dace943fc6ea06ab86f7737a71f8ae02f8953fa01"
+    },
+    "cached_tokenizer_runtime": {
+      "path": "<REMOTE_REPO>/research/audits/2026-10-30-feature-specificity-cross-case/tokenizer_runtime_results.json",
+      "sha256": "50d46f0fa2c965783440cefd563cdad4822194eaf38a9921671de161b537d449"
+    },
+    "smoke_manifest": {
+      "path": "<REMOTE_REPO>/experiments/inputs/growth019_runtime_smoke.json",
+      "sha256": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f"
+    },
+    "validation_authorization": {
+      "path": "<REMOTE_REPO>/experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json",
+      "sha256": "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265"
+    }
+  },
+  "block_id": "runtime-smoke",
+  "run_id": "growth019_pinned_validation_only_20261208_attempt6_2b",
+  "n_observations": 0,
+  "study_manifest_sha256": "c2c475ba604c7e8ba9f8b9de2804dbc13015dfac884935957ec0111d2cbb980f",
+  "schema": 4,
+  "smoke_manifest_sha256": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+  "through": "validate",
+  "authorization_id": "validation-only-20261208-attempt6",
+  "authorization_sha256": "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265",
+  "equivalence_validation": "not_run"
+}

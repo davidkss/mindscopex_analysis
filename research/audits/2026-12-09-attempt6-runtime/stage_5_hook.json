@@ -1,0 +1,88 @@
+{
+  "stage": "hook",
+  "status": "passed",
+  "evidence": {
+    "synthetic_module_forwards": 2,
+    "extra_model_forwards": 0,
+    "records": [
+      {
+        "feature_id": 30908,
+        "coefficient": 8.5,
+        "diagnostics": [
+          {
+            "forward_index": 0,
+            "coefficient": 8.5,
+            "feature_ids": "30908",
+            "token_position": "all",
+            "affected_token_count": 2,
+            "requested_vector_norm": 8.49972915649414,
+            "cast_vector_norm": 8.49972915649414,
+            "zero_residual_count": 0,
+            "nonfinite_residual_count": 0,
+            "nonfinite_post_count": 0,
+            "nonfinite_delta_count": 0,
+            "ratio_defined_count": 2,
+            "residual_before_mean": 45.25483322143555,
+            "residual_before_min": 45.25483322143555,
+            "residual_before_max": 45.25483322143555,
+            "residual_after_mean": 45.9204216003418,
+            "residual_after_min": 45.9204216003418,
+            "residual_after_max": 45.9204216003418,
+            "actual_delta_mean": 8.501246452331543,
+            "actual_delta_min": 8.501246452331543,
+            "actual_delta_max": 8.501246452331543,
+            "delta_residual_ratio_mean": 0.18785278499126434,
+            "delta_residual_ratio_min": 0.18785278499126434,
+            "delta_residual_ratio_max": 0.18785278499126434
+          }
+        ]
+      },
+      {
+        "feature_id": 12207,
+        "coefficient": 8,
+        "diagnostics": [
+          {
+            "forward_index": 0,
+            "coefficient": 8.0,
+            "feature_ids": "12207",
+            "token_position": "all",
+            "affected_token_count": 2,
+            "requested_vector_norm": 8.001011848449707,
+            "cast_vector_norm": 8.001011848449707,
+            "zero_residual_count": 0,
+            "nonfinite_residual_count": 0,
+            "nonfinite_post_count": 0,
+            "nonfinite_delta_count": 0,
+            "ratio_defined_count": 2,
+            "residual_before_mean": 45.25483322143555,
+            "residual_before_min": 45.25483322143555,
+            "residual_before_max": 45.25483322143555,
+            "residual_after_mean": 46.081851959228516,
+            "residual_after_min": 46.081851959228516,
+            "residual_after_max": 46.081851959228516,
+            "actual_delta_mean": 8.00183391571045,
+            "actual_delta_min": 8.00183391571045,
+            "actual_delta_max": 8.00183391571045,
+            "delta_residual_ratio_mean": 0.17681722342967987,
+            "delta_residual_ratio_min": 0.17681722342967987,
+            "delta_residual_ratio_max": 0.17681722342967987
+          }
+        ]
+      }
+    ],
+    "limitation": "Identity dispatch tests real Tensor hook arithmetic; actual Layer5 dispatch is checked during generation"
+  },
+  "started_at_utc": "2026-12-09T00:43:14.551126+00:00",
+  "elapsed_seconds": 0.32541775400000006,
+  "gpu_memory": {
+    "status": "recorded",
+    "gpu": "NVIDIA L4",
+    "allocated_bytes": 4695012352,
+    "reserved_bytes": 5035261952,
+    "peak_allocated_bytes": 5030556672,
+    "peak_reserved_bytes": 5035261952,
+    "device_free_bytes": 18389008384,
+    "device_total_bytes": 23659151360
+  },
+  "finished_at_utc": "2026-12-09T00:43:14.877266+00:00"
+}

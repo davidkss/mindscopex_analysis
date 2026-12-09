@@ -1,0 +1,8 @@
+{
+  "session": "mindscopex-valonly-20261208-a6",
+  "gpu": "L4",
+  "allocation_attempts": 1,
+  "server_assignment_status": "unverified",
+  "status": "command_succeeded",
+  "returncode": 0
+}

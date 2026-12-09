@@ -1,0 +1,306 @@
+{
+  "stage": "files",
+  "status": "passed",
+  "evidence": {
+    "revisions": {
+      "model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+      "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+      "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7"
+    },
+    "files": {
+      "model": [
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/.gitattributes",
+          "filename": ".gitattributes",
+          "bytes": 1570,
+          "hash_kind": "git_blob_sha1",
+          "hash": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.527543621999996,
+          "payload_bytes_if_uncached": 1570
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/LICENSE",
+          "filename": "LICENSE",
+          "bytes": 11343,
+          "hash_kind": "git_blob_sha1",
+          "hash": "1d5180a42f1c3383ba7c7bd0a50f0837ef0168df",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2471172930000023,
+          "payload_bytes_if_uncached": 11343
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/README.md",
+          "filename": "README.md",
+          "bytes": 3721,
+          "hash_kind": "git_blob_sha1",
+          "hash": "f89cd1b857c5300003c202ec1c9fe47ffb34dcbd",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.470745681000011,
+          "payload_bytes_if_uncached": 3721
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/config.json",
+          "filename": "config.json",
+          "bytes": 2908,
+          "hash_kind": "git_blob_sha1",
+          "hash": "d30a15be1bbfd610f58ad80f1fbeb6778f58a80f",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.47449379100001465,
+          "payload_bytes_if_uncached": 2908
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/merges.txt",
+          "filename": "merges.txt",
+          "bytes": 3353259,
+          "hash_kind": "git_blob_sha1",
+          "hash": "a494e019ca1502219fd0128658b979e5f05ae8e8",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2897739659999843,
+          "payload_bytes_if_uncached": 3353259
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/model.safetensors-00001-of-00001.safetensors",
+          "filename": "model.safetensors-00001-of-00001.safetensors",
+          "bytes": 4548221488,
+          "hash_kind": "lfs_payload_sha256",
+          "hash": "928acbf11878c32185bbd863514d191769285065ab9ea14fbfe431303f5fdf2d",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 34.79337392399998,
+          "payload_bytes_if_uncached": 4548221488
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/model.safetensors.index.json",
+          "filename": "model.safetensors.index.json",
+          "bytes": 64460,
+          "hash_kind": "git_blob_sha1",
+          "hash": "10fd4fbf87dc5e198b28d9e0598c70a9780b72c1",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.25744754699999817,
+          "payload_bytes_if_uncached": 64460
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/preprocessor_config.json",
+          "filename": "preprocessor_config.json",
+          "bytes": 390,
+          "hash_kind": "git_blob_sha1",
+          "hash": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.25217543400000864,
+          "payload_bytes_if_uncached": 390
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/tokenizer.json",
+          "filename": "tokenizer.json",
+          "bytes": 12807196,
+          "hash_kind": "lfs_payload_sha256",
+          "hash": "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 1.5818835659999877,
+          "payload_bytes_if_uncached": 12807196
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/tokenizer_config.json",
+          "filename": "tokenizer_config.json",
+          "bytes": 16712,
+          "hash_kind": "git_blob_sha1",
+          "hash": "34e1f7a59c40a7a4197ce3dbb242b94dc5bef1dd",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2476760689999935,
+          "payload_bytes_if_uncached": 16712
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/video_preprocessor_config.json",
+          "filename": "video_preprocessor_config.json",
+          "bytes": 386,
+          "hash_kind": "git_blob_sha1",
+          "hash": "37900b3ff9295e1aa7e211378466356b52e64e55",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.24916180800002508,
+          "payload_bytes_if_uncached": 386
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/vocab.json",
+          "filename": "vocab.json",
+          "bytes": 6722759,
+          "hash_kind": "git_blob_sha1",
+          "hash": "0aa0ce0658d60ac4a5d609f4eadb0e8e43514176",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.29315289500001995,
+          "payload_bytes_if_uncached": 6722759
+        }
+      ],
+      "tokenizer": [
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/.gitattributes",
+          "filename": ".gitattributes",
+          "bytes": 1570,
+          "hash_kind": "git_blob_sha1",
+          "hash": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.527543621999996,
+          "payload_bytes_if_uncached": 1570
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/LICENSE",
+          "filename": "LICENSE",
+          "bytes": 11343,
+          "hash_kind": "git_blob_sha1",
+          "hash": "1d5180a42f1c3383ba7c7bd0a50f0837ef0168df",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2471172930000023,
+          "payload_bytes_if_uncached": 11343
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/README.md",
+          "filename": "README.md",
+          "bytes": 3721,
+          "hash_kind": "git_blob_sha1",
+          "hash": "f89cd1b857c5300003c202ec1c9fe47ffb34dcbd",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.470745681000011,
+          "payload_bytes_if_uncached": 3721
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/config.json",
+          "filename": "config.json",
+          "bytes": 2908,
+          "hash_kind": "git_blob_sha1",
+          "hash": "d30a15be1bbfd610f58ad80f1fbeb6778f58a80f",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.47449379100001465,
+          "payload_bytes_if_uncached": 2908
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/merges.txt",
+          "filename": "merges.txt",
+          "bytes": 3353259,
+          "hash_kind": "git_blob_sha1",
+          "hash": "a494e019ca1502219fd0128658b979e5f05ae8e8",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2897739659999843,
+          "payload_bytes_if_uncached": 3353259
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/model.safetensors-00001-of-00001.safetensors",
+          "filename": "model.safetensors-00001-of-00001.safetensors",
+          "bytes": 4548221488,
+          "hash_kind": "lfs_payload_sha256",
+          "hash": "928acbf11878c32185bbd863514d191769285065ab9ea14fbfe431303f5fdf2d",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 34.79337392399998,
+          "payload_bytes_if_uncached": 4548221488
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/model.safetensors.index.json",
+          "filename": "model.safetensors.index.json",
+          "bytes": 64460,
+          "hash_kind": "git_blob_sha1",
+          "hash": "10fd4fbf87dc5e198b28d9e0598c70a9780b72c1",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.25744754699999817,
+          "payload_bytes_if_uncached": 64460
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/preprocessor_config.json",
+          "filename": "preprocessor_config.json",
+          "bytes": 390,
+          "hash_kind": "git_blob_sha1",
+          "hash": "2ea84a437d448ff71b08df68fdd949d5cc4ebb64",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.25217543400000864,
+          "payload_bytes_if_uncached": 390
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/tokenizer.json",
+          "filename": "tokenizer.json",
+          "bytes": 12807196,
+          "hash_kind": "lfs_payload_sha256",
+          "hash": "fe000e3ed39ed12b8d2481d527d44f93c65d37e87645d2dcc80d1bf9d50d2927",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 1.5818835659999877,
+          "payload_bytes_if_uncached": 12807196
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/tokenizer_config.json",
+          "filename": "tokenizer_config.json",
+          "bytes": 16712,
+          "hash_kind": "git_blob_sha1",
+          "hash": "34e1f7a59c40a7a4197ce3dbb242b94dc5bef1dd",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2476760689999935,
+          "payload_bytes_if_uncached": 16712
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/video_preprocessor_config.json",
+          "filename": "video_preprocessor_config.json",
+          "bytes": 386,
+          "hash_kind": "git_blob_sha1",
+          "hash": "37900b3ff9295e1aa7e211378466356b52e64e55",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.24916180800002508,
+          "payload_bytes_if_uncached": 386
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--Qwen3.5-2B-Base/snapshots/b1485b2fa6dfa1287294f269f5fb618e03d52d7c/vocab.json",
+          "filename": "vocab.json",
+          "bytes": 6722759,
+          "hash_kind": "git_blob_sha1",
+          "hash": "0aa0ce0658d60ac4a5d609f4eadb0e8e43514176",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.29315289500001995,
+          "payload_bytes_if_uncached": 6722759
+        }
+      ],
+      "sae": [
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--SAE-Res-Qwen3.5-2B-Base-W32K-L0_50/snapshots/132ea3697b591df9ee46d738aa1d528e3c6082f7/config.json",
+          "filename": "config.json",
+          "bytes": 449,
+          "hash_kind": "git_blob_sha1",
+          "hash": "725521d0b1c93c71191704c5a82b5c41363da48f",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 0.2500037370000143,
+          "payload_bytes_if_uncached": 449
+        },
+        {
+          "path": "<HF_HUB_CACHE>/models--Qwen--SAE-Res-Qwen3.5-2B-Base-W32K-L0_50/snapshots/132ea3697b591df9ee46d738aa1d528e3c6082f7/layer5.sae.pt",
+          "filename": "layer5.sae.pt",
+          "bytes": 537012593,
+          "hash_kind": "lfs_payload_sha256",
+          "hash": "8d65e489c33a9de48b59d8c8c4456758bb21502c19f5d1646d9d18d66d16482f",
+          "cache_hit_before": false,
+          "fetch_and_verify_seconds": 12.090881268000004,
+          "payload_bytes_if_uncached": 537012593
+        }
+      ]
+    },
+    "unique_files_verified": 14,
+    "policy_gpu": "L4",
+    "gpu": "NVIDIA L4",
+    "cuda_capability": [
+      8,
+      9
+    ],
+    "native_bf16": true,
+    "environment": {
+      "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.24.1",
+      "cuda": "13.0"
+    }
+  },
+  "started_at_utc": "2026-12-09T00:42:05.119855+00:00",
+  "elapsed_seconds": 54.528628983999994,
+  "gpu_memory": {
+    "status": "recorded",
+    "gpu": "NVIDIA L4",
+    "allocated_bytes": 0,
+    "reserved_bytes": 0,
+    "peak_allocated_bytes": 0,
+    "peak_reserved_bytes": 0,
+    "device_free_bytes": 23455727616,
+    "device_total_bytes": 23659151360
+  },
+  "finished_at_utc": "2026-12-09T00:42:59.783951+00:00"
+}

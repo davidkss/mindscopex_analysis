@@ -1,0 +1,39 @@
+{
+  "stage": "sae",
+  "status": "passed",
+  "evidence": {
+    "requested_revision": "132ea3697b591df9ee46d738aa1d528e3c6082f7",
+    "checkpoint": {
+      "path": "<HF_HUB_CACHE>/models--Qwen--SAE-Res-Qwen3.5-2B-Base-W32K-L0_50/snapshots/132ea3697b591df9ee46d738aa1d528e3c6082f7/layer5.sae.pt",
+      "filename": "layer5.sae.pt",
+      "bytes": 537012593,
+      "hash_kind": "lfs_payload_sha256",
+      "hash": "8d65e489c33a9de48b59d8c8c4456758bb21502c19f5d1646d9d18d66d16482f"
+    },
+    "layer": 5,
+    "d_model": 2048,
+    "d_sae": 32768,
+    "encoder_shape": [
+      32768,
+      2048
+    ],
+    "decoder_shape": [
+      2048,
+      32768
+    ],
+    "dtype": "torch.bfloat16"
+  },
+  "started_at_utc": "2026-12-09T00:43:12.244229+00:00",
+  "elapsed_seconds": 2.305820042999983,
+  "gpu_memory": {
+    "status": "recorded",
+    "gpu": "NVIDIA L4",
+    "allocated_bytes": 4695012352,
+    "reserved_bytes": 5035261952,
+    "peak_allocated_bytes": 5030556672,
+    "peak_reserved_bytes": 5035261952,
+    "device_free_bytes": 18389008384,
+    "device_total_bytes": 23659151360
+  },
+  "finished_at_utc": "2026-12-09T00:43:14.550777+00:00"
+}

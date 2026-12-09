@@ -1,0 +1,7 @@
+{
+  "session": "mindscopex-valonly-20261208-a6",
+  "manual_stop_command": "colab stop -s mindscopex-valonly-20261208-a6",
+  "stop_attempts": 1,
+  "returncode": 0,
+  "status": "stop_command_succeeded"
+}

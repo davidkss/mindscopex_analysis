@@ -1,0 +1,17 @@
+{
+  "artifact_dir": "results/runs/20261209-094138_growth019_pinned_validation_only_20261208_attempt6_2b/artifacts",
+  "attempts": [
+    {
+      "path": "<REMOTE_ARTIFACTS>/growth019_pinned_validation_only_20261208_attempt6_2b.zip",
+      "status": "recovered"
+    },
+    {
+      "path": "colab_log.md",
+      "returncode": 0
+    },
+    {
+      "path": "colab_log.jsonl",
+      "returncode": 0
+    }
+  ]
+}

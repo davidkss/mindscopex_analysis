@@ -1,0 +1,347 @@
+{
+  "mismatches": [],
+  "source_inventory": {
+    "archive_members": 686,
+    "tracked_members": 686,
+    "git_excluded_explicit_inputs": []
+  },
+  "source_hashes": [
+    {
+      "path": "experiments/runtime_smoke.py",
+      "runtime_sha256": "023b3b6492b5bfd6b6669ccbc7ee89fca72150f1a440cfbf3af23a5a6aaed47d",
+      "checkout_sha256": "023b3b6492b5bfd6b6669ccbc7ee89fca72150f1a440cfbf3af23a5a6aaed47d",
+      "archive_sha256": "023b3b6492b5bfd6b6669ccbc7ee89fca72150f1a440cfbf3af23a5a6aaed47d",
+      "git_sha256": "023b3b6492b5bfd6b6669ccbc7ee89fca72150f1a440cfbf3af23a5a6aaed47d"
+    },
+    {
+      "path": "src/mindscopex_analysis/models.py",
+      "runtime_sha256": "03eb5424e4fe410207e152a4d125d432650a61b4af57f07f73c350faa14ca80f",
+      "checkout_sha256": "03eb5424e4fe410207e152a4d125d432650a61b4af57f07f73c350faa14ca80f",
+      "archive_sha256": "03eb5424e4fe410207e152a4d125d432650a61b4af57f07f73c350faa14ca80f",
+      "git_sha256": "03eb5424e4fe410207e152a4d125d432650a61b4af57f07f73c350faa14ca80f"
+    },
+    {
+      "path": "src/mindscopex_analysis/qwen_scope.py",
+      "runtime_sha256": "bc0697ee532a9897ada5f1cf921931ae6aa8d38c498373dc390b6fccb68c53bc",
+      "checkout_sha256": "bc0697ee532a9897ada5f1cf921931ae6aa8d38c498373dc390b6fccb68c53bc",
+      "archive_sha256": "bc0697ee532a9897ada5f1cf921931ae6aa8d38c498373dc390b6fccb68c53bc",
+      "git_sha256": "bc0697ee532a9897ada5f1cf921931ae6aa8d38c498373dc390b6fccb68c53bc"
+    },
+    {
+      "path": "src/mindscopex_analysis/research.py",
+      "runtime_sha256": "d2872d5fa5912efa8cb57ae02386e8722ded0c90875b9ae23de886ff42a712c9",
+      "checkout_sha256": "d2872d5fa5912efa8cb57ae02386e8722ded0c90875b9ae23de886ff42a712c9",
+      "archive_sha256": "d2872d5fa5912efa8cb57ae02386e8722ded0c90875b9ae23de886ff42a712c9",
+      "git_sha256": "d2872d5fa5912efa8cb57ae02386e8722ded0c90875b9ae23de886ff42a712c9"
+    }
+  ],
+  "file_totals": {
+    "unique_paths": 14,
+    "duplicate_rows": 12,
+    "total_bytes": 5108219234,
+    "payload_bytes_if_uncached": 5108219234,
+    "cache_hit_counts": {
+      "miss": 14
+    },
+    "unique_fetch_and_verify_seconds": 52.02543060100004,
+    "measured_network_bytes": null
+  },
+  "time": {
+    "stage_seconds": {
+      "files": 54.528628983999994,
+      "processor": 10.020231443,
+      "model": 2.4371501749999993,
+      "sae": 2.305820042999983,
+      "hook": 0.32541775400000006
+    },
+    "stage_sum_seconds": 69.61724839899998,
+    "first_stage_to_last_stage_seconds": 69.757411,
+    "runtime_wrapper_seconds": 69.759178,
+    "launcher_created_at_utc": "2026-12-09T00:41:38.481755+00:00",
+    "last_cleanup_write_mtime_utc": "2026-12-09T00:43:31.499913+00:00",
+    "artifact_recovery_write_mtime_utc": "2026-12-09T00:43:29.752087+00:00",
+    "launcher_manifest_to_cleanup_mtime_seconds": 113.018158,
+    "precise_outer_wall_clock_seconds": null
+  },
+  "claims": {
+    "local_launcher": {
+      "path": "results/.authorization_claims/validation-only-20261208-attempt6.json",
+      "bytes": 471,
+      "sha256": "b447151dcf6510a985e48b365ce85182a91e43f4f48a7bb3d1873a47c78deb12",
+      "consumed_at_utc": "2026-12-09T00:41:38.944461+00:00",
+      "actor": "user WSL Launcher; consumed before allocation"
+    },
+    "local_runtime_ledger": {
+      "path": "results/.runtime_authorization_claims/validation-only-20261208-attempt6.json",
+      "present": false,
+      "bytes": null,
+      "sha256": null,
+      "actor": "Runtime command in remote extracted repository"
+    },
+    "runtime_markers": [
+      {
+        "path": "artifacts/.runtime_smoke_claim",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "actor": "remote Runtime execute_stages"
+      },
+      {
+        "path": "artifacts/.trace_job_claim",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "actor": "remote first_divergence_trace job"
+      }
+    ],
+    "remote_runtime_ledger": {
+      "path": "<REMOTE_REPO>/results/.runtime_authorization_claims/validation-only-20261208-attempt6.json",
+      "existence": "supported by exclusive-write gate preceding stages; file not recovered",
+      "bytes": null,
+      "sha256": null
+    },
+    "remote_bootstrap_ledger": {
+      "path": "<REMOTE_WORKDIR>/mindscopex_authorizations/validation-only-20261208-attempt6.json",
+      "existence": "supported by successful executed bootstrap; file not recovered",
+      "bytes": null,
+      "sha256": null
+    }
+  },
+  "colab_timeline": [
+    {
+      "timestamp": "2026-12-09T00:41:44.113139+00:00",
+      "event": "session_created",
+      "operation": null,
+      "file": null
+    },
+    {
+      "timestamp": "2026-12-09T00:41:45.008497+00:00",
+      "event": "file_operation",
+      "operation": "upload",
+      "file": "config.toml"
+    },
+    {
+      "timestamp": "2026-12-09T00:41:46.317279+00:00",
+      "event": "file_operation",
+      "operation": "upload",
+      "file": "source.zip"
+    },
+    {
+      "timestamp": "2026-12-09T00:43:16.273359+00:00",
+      "event": "execution",
+      "operation": null,
+      "file": null
+    },
+    {
+      "timestamp": "2026-12-09T00:43:28.718610+00:00",
+      "event": "file_operation",
+      "operation": "download",
+      "file": "artifacts.zip"
+    }
+  ],
+  "backup": {
+    "files": 27,
+    "bytes": 2182228,
+    "checksums_sha256": "0662ca271b2e94fec73ab13b1bd061176c615038e8abaab1ef69f43fac9ce5f1"
+  },
+  "checks_passed": 213,
+  "integrity_sha256_checks": [
+    {
+      "item": "artifact ZIP SHA-256",
+      "evidence": "results/runs/20261209-094138_growth019_pinned_validation_only_20261208_attempt6_2b/artifacts.zip",
+      "expected": "5daf7ba98bcefa7ad135195ccf350619edda92dc7e9acda7fab2b319e44709dd",
+      "observed": "5daf7ba98bcefa7ad135195ccf350619edda92dc7e9acda7fab2b319e44709dd",
+      "result": "pass"
+    },
+    {
+      "item": "source ZIP SHA-256",
+      "evidence": "results/runs/20261209-094138_growth019_pinned_validation_only_20261208_attempt6_2b/source.zip",
+      "expected": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+      "observed": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded source ZIP SHA-256",
+      "evidence": "authorization_execution.json",
+      "expected": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+      "observed": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded source ZIP SHA-256",
+      "evidence": "executed Colab bootstrap payload",
+      "expected": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+      "observed": "250f057e01e0ca5b38aaa690b106beb5844f6bafbeb2c1d3cd37f2e2be38d55f",
+      "result": "pass"
+    },
+    {
+      "item": "original file SHA-256",
+      "evidence": "experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json",
+      "expected": "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265",
+      "observed": "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265",
+      "result": "pass"
+    },
+    {
+      "item": "original file SHA-256",
+      "evidence": "experiments/inputs/growth019_runtime_smoke.json",
+      "expected": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "observed": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded smoke manifest SHA-256",
+      "evidence": "launcher plan",
+      "expected": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "observed": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded smoke manifest SHA-256",
+      "evidence": "remote plan",
+      "expected": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "observed": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded smoke manifest SHA-256",
+      "evidence": "job manifest",
+      "expected": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "observed": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded smoke manifest SHA-256",
+      "evidence": "runtime validation",
+      "expected": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "observed": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "result": "pass"
+    },
+    {
+      "item": "recorded smoke manifest SHA-256",
+      "evidence": "runtime status",
+      "expected": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "observed": "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+      "result": "pass"
+    },
+    {
+      "item": "SHA-256 in source ZIP and Git commit",
+      "evidence": "experiments/inputs/growth019_validation_only_authorization_20261208_attempt6.json",
+      "expected": [
+        "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265",
+        "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265"
+      ],
+      "observed": [
+        "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265",
+        "9adc894d19b1aae9590527010c1b36d23d84c3ac94e183e02f6339bb9612e265"
+      ],
+      "result": "pass"
+    },
+    {
+      "item": "SHA-256 in source ZIP and Git commit",
+      "evidence": "experiments/inputs/growth019_runtime_smoke.json",
+      "expected": [
+        "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+        "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f"
+      ],
+      "observed": [
+        "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f",
+        "685537b23b6b5314ddd24898806183913f1ee359bd5e7aaec109db1f990f590f"
+      ],
+      "result": "pass"
+    }
+  ],
+  "processor_case_comparisons": [
+    {
+      "item": "Processor historical input and EOS constraints",
+      "evidence": "crt_fresh_v2_growth_019",
+      "expected": {
+        "historical_prompt": true,
+        "historical_token_ids": true,
+        "historical_candidate_ids": true,
+        "leading_space": true,
+        "divergence": true,
+        "eos_rule": true,
+        "plan_matches": true,
+        "runtime_flags": true
+      },
+      "observed": {
+        "historical_prompt": true,
+        "historical_token_ids": true,
+        "historical_candidate_ids": true,
+        "leading_space": true,
+        "divergence": true,
+        "eos_rule": true,
+        "plan_matches": true,
+        "runtime_flags": true
+      },
+      "result": "pass"
+    },
+    {
+      "item": "Processor historical input and EOS constraints",
+      "evidence": "crt_fresh_v2_growth_004",
+      "expected": {
+        "historical_prompt": true,
+        "historical_token_ids": true,
+        "historical_candidate_ids": true,
+        "leading_space": true,
+        "divergence": true,
+        "eos_rule": true,
+        "plan_matches": true,
+        "runtime_flags": true
+      },
+      "observed": {
+        "historical_prompt": true,
+        "historical_token_ids": true,
+        "historical_candidate_ids": true,
+        "leading_space": true,
+        "divergence": true,
+        "eos_rule": true,
+        "plan_matches": true,
+        "runtime_flags": true
+      },
+      "result": "pass"
+    },
+    {
+      "item": "Processor historical input and EOS constraints",
+      "evidence": "crt_fresh_v2_growth_016",
+      "expected": {
+        "historical_prompt": true,
+        "historical_token_ids": true,
+        "historical_candidate_ids": true,
+        "leading_space": true,
+        "divergence": true,
+        "eos_rule": true,
+        "plan_matches": true,
+        "runtime_flags": true
+      },
+      "observed": {
+        "historical_prompt": true,
+        "historical_token_ids": true,
+        "historical_candidate_ids": true,
+        "leading_space": true,
+        "divergence": true,
+        "eos_rule": true,
+        "plan_matches": true,
+        "runtime_flags": true
+      },
+      "result": "pass"
+    }
+  ],
+  "artifact_zip": {
+    "bytes": 31197,
+    "members": 14,
+    "uncompressed_bytes": 216764,
+    "crc": "pass",
+    "extracted_members_byte_equal": 14
+  },
+  "user_reported_colab_queries": {
+    "balance_cu_before": 1783.43,
+    "balance_cu_after": 1783.33,
+    "balance_difference_cu": 0.1,
+    "active_sessions_before": 0,
+    "active_sessions_after": 0,
+    "active_assignments_before": 0,
+    "active_assignments_after": 0,
+    "usage_rate_per_hour_before": 0.0,
+    "usage_rate_per_hour_after": 0.0,
+    "source": "user-supplied v1.0 §7"
+  }
+}

@@ -54,3 +54,6 @@ Base checkpoint용이므로 post-trained behavior model의 feature로 직접 해
 AI 협업과 저장소 운영 규칙의 정본은 [MINDSCOPEX_WORKFLOW_RULES.md](MINDSCOPEX_WORKFLOW_RULES.md)입니다.
 Claude Code는 기본적으로 읽기 전용으로 감사하며, 기준 Git SHA와 변경분을 검토해 발견 사항과
 근거를 보고합니다.
+
+검토를 시작하기 전에 [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md)에서 공통 연구 목표,
+일정과 현재 상태를 확인합니다.

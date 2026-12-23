@@ -358,12 +358,7 @@ def launch_validation_once(*, prepared, root, session, gpu, local_run_dir,
     from experiments.runtime_smoke import claim_authorization, require_allocation_authorized
     from experiments.runners.validation_cli_environment import verify_validation_cli_environment
 
-    if prepared.get("baseline") is True:
-        from experiments.growth019_baseline_policy import claim, require_approved
-        require_approved(prepared, root=root)
-        claim_authorization = claim
-    else:
-        require_allocation_authorized(prepared)
+    require_allocation_authorized(prepared)
     policy = prepared['authorization_policy']
     if session != policy.get('session') or gpu != policy['gpu']:
         raise ValueError('Validation allocation session/GPU mismatch')
@@ -415,32 +410,6 @@ def launch_validation_once(*, prepared, root, session, gpu, local_run_dir,
     manifest = Path(recovery['artifact_dir']) / 'job_manifest.json'
     if not manifest.is_file() or json.loads(manifest.read_text()).get('status') != 'succeeded':
         raise RuntimeError(f'Trace artifacts do not confirm success; inspect {local_run_dir}')
-    if prepared.get("baseline") is True:
-        evidence = json.loads(manifest.read_text())
-        keys = ("authorization_id", "authorization_sha256", "criteria_sha256", "config_sha256",
-                "source_content_sha256", "run_id")
-        if any(evidence.get(key) != prepared[key] for key in keys):
-            raise RuntimeError("Recovered Baseline job does not match Launcher provenance")
-        folder = manifest.parent
-        inventory = json.loads((folder / "artifact_inventory.json").read_text())
-        for filename, fingerprint in inventory.items():
-            if Path(filename).name != filename or (folder / filename).is_symlink():
-                raise RuntimeError("Unsafe Baseline artifact inventory")
-            data = (folder / filename).read_bytes()
-            if len(data) != fingerprint["nbytes"] or hashlib.sha256(data).hexdigest() != fingerprint["sha256"]:
-                raise RuntimeError(f"Recovered Baseline artifact mismatch: {filename}")
-        if set(inventory) != {p.name for p in folder.iterdir()} - {
-                "job.log", "job_manifest.json", "artifact_inventory.json"}:
-            raise RuntimeError("Baseline artifact inventory is incomplete")
-        allocation = json.loads((local_run_dir / "allocation_attempt.json").read_text())
-        if allocation.get("allocation_attempts") != 1 or allocation.get("status") != "command_succeeded":
-            raise RuntimeError("Baseline logical allocation count did not match the approval")
-        write_local_manifest(local_run_dir / "baseline_launcher_verification.json", {
-            "status": "verified", "logical_allocation_attempts": 1, "automatic_reallocations": 0,
-            "source_archive_sha256": hashlib.sha256((local_run_dir / "source.zip").read_bytes()).hexdigest(),
-            "remote_artifact_inventory_sha256": hashlib.sha256((folder / "artifact_inventory.json").read_bytes()).hexdigest(),
-            "technical": evidence["technical"],
-        })
     return local_run_dir
 
 
@@ -448,11 +417,68 @@ def write_local_manifest(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def launch_baseline(config_path, root, session, authorization_id, *, gpu, tpu, keep_session,
+                    exec_timeout, allocation_attempts, allocation_retry_delay, dry_run):
+    from experiments import growth019_baseline_policy as policy
+    from experiments.runners import baseline_launch
+
+    plan = policy.build_plan(config_path, authorization_id, root=root)
+    if (gpu not in (None, "L4") or tpu or keep_session or
+            (exec_timeout, allocation_attempts, allocation_retry_delay) != (900, 1, 0)
+            or session not in (None, plan["session"])):
+        raise ValueError("Baseline GPU, session, timeout and allocation limits must match approval")
+    session = plan["session"]
+    if not dry_run:
+        policy.require_approved(plan, root=root)
+        policy.require_unconsumed(plan, root)
+    local_run_dir = root / "results/runs" / f"{timestamp()}_{policy.RUN}_{authorization_id}"
+    policy.safe_parents(local_run_dir)
+    local_run_dir.mkdir(parents=True, mode=0o700, exist_ok=False)
+    local_config = local_run_dir / "config.toml"
+    local_config.write_bytes(policy.pinned_bytes(config_path, plan["config_sha256"]))
+    archive = local_run_dir / "source.zip"
+    archive_sha = policy.make_archive(root, archive, plan)
+    output = "/content/mindscopex_artifacts"
+    remote_config = f"/content/{authorization_id}_config.toml"
+    remote_archive = f"/content/{authorization_id}_source.zip"
+    payload = dict(job=policy.JOB, job_path=JOB_PATHS[policy.JOB], run_name=policy.RUN, source="archive",
+                   validation_authorization=authorization_id, remote_repo_dir="/content/mindscopex_analysis",
+                   remote_output_root=output, remote_config_path=remote_config,
+                   remote_source_archive=remote_archive, source_archive_sha256=archive_sha,
+                   archive_entries=policy.archive_hashes(root, plan),
+                   **{key: plan[key] for key in policy.EXECUTION_FIELDS})
+    baseline_launch.write_record(local_run_dir / "launcher_manifest.json", dict(
+        runtime_plan=plan, payload=payload, dry_run=dry_run, remote_calls=0 if dry_run else None,
+        authorization_claim_created=False if dry_run else None,
+        git_commit=git_value(["rev-parse", "HEAD"], root),
+    ))
+    bootstrap = local_run_dir / "remote_bootstrap.py"
+    if dry_run:
+        bootstrap.write_text(render_bootstrap(payload), encoding="utf-8")
+        print(f"CPU preparation only: remote_calls=0; authorization_claim_created=false\n{local_run_dir}")
+        return local_run_dir
+
+    def transfer():
+        run_cmd_retry(["colab", "upload", "-s", session, str(local_config), remote_config], attempts=1)
+        run_cmd_retry(["colab", "upload", "-s", session, str(archive), remote_archive], attempts=1)
+
+    def execute():
+        run_cmd(["colab", "exec", "-s", session, "--timeout", str(exec_timeout), "-f", str(bootstrap)])
+
+    return baseline_launch.run(
+        plan=plan, root=root, run_dir=local_run_dir, payload=payload, local_config=local_config,
+        bootstrap=bootstrap, transfer=transfer, execute=execute,
+        recover=lambda: recover_validation_artifacts(session, output, policy.RUN, local_run_dir),
+        verify_result=lambda recovery, claim, started: baseline_launch.verify_artifacts(
+            local_run_dir, recovery, claim, started),
+    )
+
+
 def launch_one(
     config_path: Path,
     *,
     root: Path,
-    session: str,
+    session: str | None,
     keep_session: bool,
     default_gpu: str | None,
     default_tpu: str | None,
@@ -460,6 +486,7 @@ def launch_one(
     allocation_attempts: int,
     allocation_retry_delay: float,
     dry_run: bool,
+    authorization_id: str | None = None,
 ) -> Path:
     config = load_toml(config_path)
     name = run_name(config)
@@ -467,6 +494,14 @@ def launch_one(
     if job not in JOB_PATHS:
         valid = ", ".join(sorted(JOB_PATHS))
         raise ValueError(f"Unknown job {job!r}; choose one of: {valid}")
+
+    if job == "growth019_baseline":
+        return launch_baseline(config_path, root, session, authorization_id, gpu=default_gpu, tpu=default_tpu,
+                               keep_session=keep_session, exec_timeout=exec_timeout,
+                               allocation_attempts=allocation_attempts,
+                               allocation_retry_delay=allocation_retry_delay, dry_run=dry_run)
+    if authorization_id is not None:
+        raise ValueError("--authorization applies only to Growth019 Baseline")
 
     colab_cfg = table(config, "colab")
     remote_cfg = table(config, "remote")
@@ -492,12 +527,6 @@ def launch_one(
             from experiments.feature_specificity_cross_case import require_ready
             require_ready(prepared)  # Revision blockers must stop before GPU allocation.
 
-    if job == "growth019_baseline":
-        from experiments.growth019_baseline_policy import build_plan, require_approved
-        prepared = build_plan(config_path, root=root)
-        strict_validation = True
-        if not dry_run:
-            require_approved(prepared, root=root)
     if strict_validation:
         policy = prepared["authorization_policy"]
         approved_gpu = policy["gpu"]
@@ -509,7 +538,7 @@ def launch_one(
             )
         if exec_timeout != policy.get("exec_timeout_seconds", exec_timeout):
             raise ValueError("Validation execution timeout differs from the approved policy")
-    if job in ("first_divergence_trace", "growth019_baseline") and prepared.get("authorization_policy", {}).get("session"):
+    if job == "first_divergence_trace" and prepared.get("authorization_policy", {}).get("session"):
         if session != prepared["authorization_policy"]["session"]:
             raise ValueError("Validation session name mismatch")
 
@@ -559,9 +588,6 @@ def launch_one(
 
     if source == "archive":
         make_source_archive(root, local_run_dir / "source.zip")
-        if job == "growth019_baseline":
-            from experiments.growth019_baseline_policy import include_and_verify_archive
-            include_and_verify_archive(root, local_run_dir / "source.zip", prepared)
         if job == "first_divergence_trace":
             from experiments.jobs.first_divergence_trace import include_reference_inputs
             if "cross_case" in config or "runtime_smoke" in config:
@@ -572,9 +598,6 @@ def launch_one(
     elif source != "git":
         raise ValueError(f"Unknown [remote].source={source!r}")
 
-    if job == "growth019_baseline":
-        payload.update(baseline_session=session, criteria_sha256=prepared["criteria_sha256"],
-                       source_content_sha256=prepared["source_content_sha256"])
     if strict_validation:
         payload['source_archive_sha256'] = hashlib.sha256((local_run_dir/'source.zip').read_bytes()).hexdigest()
         bootstrap.write_text(render_bootstrap(payload), encoding="utf-8")
@@ -672,7 +695,8 @@ def launch_one(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config_or_suite", type=Path)
-    parser.add_argument("--session", "-s", default="mindscopex")
+    parser.add_argument("--session", "-s")
+    parser.add_argument("--authorization", dest="authorization_id")
     parser.add_argument("--gpu", "-g", default=None)
     parser.add_argument("--tpu", default=None)
     parser.add_argument("--keep", action="store_true", help="Leave the Colab VM running.")
@@ -715,7 +739,15 @@ def main() -> None:
 
     root = repo_root()
     configs = resolve_configs(args.config_or_suite.resolve())
-    validation_scope = any("runtime_smoke" in load_toml(p) for p in configs)
+    configured = [load_toml(path) for path in configs]
+    baseline_scope = any(isinstance(section := item.get("run"), dict)
+                         and str(section.get("job", "")).strip() == "growth019_baseline"
+                         for item in configured)
+    validation_scope = baseline_scope or any("runtime_smoke" in item for item in configured)
+    if args.authorization_id is not None and not baseline_scope:
+        parser.error("--authorization applies only to Growth019 Baseline")
+    if not baseline_scope and args.session is None:
+        args.session = "mindscopex"
     if validation_scope and (len(configs) != 1 or args.continue_on_error):
         parser.error("Runtime validation requires a single config and no continue-on-error")
     if not args.dry_run and not validation_scope:
@@ -738,6 +770,7 @@ def main() -> None:
                         allocation_attempts=args.allocation_attempts,
                         allocation_retry_delay=args.allocation_retry_delay,
                         dry_run=args.dry_run,
+                        authorization_id=args.authorization_id,
                     )
                 )
             except Exception as exc:  # noqa: BLE001

@@ -92,8 +92,7 @@ def _model_fixture(criteria, *, shifts=None):
 class CriteriaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.plan = policy.build_plan()
-        cls.criteria = cls.plan["criteria"]
+        cls.criteria = policy.load_criteria()
 
     def test_preregistered_generation_and_tf_values_reextracted(self):
         refs = {k: Path(v["path"]) for k,v in self.criteria["sources"].items()}
@@ -247,7 +246,7 @@ class RuntimeTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.criteria = policy.build_plan()["criteria"]
+        self.criteria = policy.load_criteria()
         self.budget = Budget(self.criteria["counts"])
         self.backend = object.__new__(experiment.BaselineBackend)
         self.backend.criteria = self.criteria
@@ -495,184 +494,194 @@ class PolicyTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.auth = "baseline-fixture-1"
+        self.session = "mindscopex-baseline-fixture-1"
+        self.fixed = datetime(2026, 12, 10, 5, tzinfo=timezone.utc)
+        self.folder = self.root / policy.AUTHORIZATIONS / self.auth
+        self.ledger = self.root / policy.LAUNCHER_LEDGER
+        (self.root / "results").mkdir(exist_ok=True)
         criteria = json.loads((policy.ROOT / policy.CRITERIA).read_bytes())
-        files = [policy.CONFIG,policy.DRAFT,policy.CRITERIA]
-        files += [Path(v["path"]) for v in criteria["sources"].values()]
-        files += [Path("pyproject.toml"),Path("uv.lock")]
-        for path in set(files):
-            dst = self.root / path
-            dst.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copyfile(policy.ROOT/path,dst)
-        self.pending = policy.build_plan(root=self.root)
+        files = {policy.CONFIG, policy.CRITERIA, Path("pyproject.toml"), Path("uv.lock")}
+        files.update(Path(v["path"]) for v in criteria["sources"].values())
+        for path in files:
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(policy.ROOT / path, target)
+        self.draft = policy.study_draft(self.root, self.auth, self.session)
+        self.folder.mkdir(parents=True)
+        self.write_draft(self.draft)
+        self.pending = self.plan()
 
-    def approve(self):
-        draft = json.loads((self.root / policy.DRAFT).read_bytes())
-        source_sha = policy.build_plan(root=self.root)["source_content_sha256"]
-        approval = policy.expected_approval(draft,"2026-12-09",source_sha,risk_accepted=True)
-        self.write_approval(approval)
+    def write_draft(self, draft):
+        (self.folder / "draft.json").write_bytes(policy.canonical(draft) + b"\n")
+
+    def plan(self):
+        return policy.build_plan(authorization_id=self.auth, root=self.root)
+
+    def approve(self, **overrides):
+        draft = dict(self.draft, not_before="2026-12-10T04:00:00Z", not_after="2026-12-10T06:00:00Z")
+        self.write_draft(draft)
+        plan = self.plan()
+        approval = policy.expected_approval(
+            draft, plan["draft_sha256"], "2026-12-10T04:30:00Z", risk_accepted=True,
+        )
+        self.write_approval(dict(approval, **overrides))
         return approval
 
     def write_approval(self, approval):
-        data = json.dumps(approval).encode()
-        (self.root / policy.APPROVAL).write_bytes(data)
-        (self.root / policy.REGISTRATION).write_text(policy.digest(data)+"\n")
+        raw = policy.canonical(approval) + b"\n"
+        (self.folder / "approval.json").write_bytes(raw)
+        (self.folder / "approval.sha256").write_text(policy.digest(raw) + "\n")
 
     def test_pending_and_legacy_entry_points_block_before_work(self):
         self.assertFalse(self.pending["allocation_authorized"])
-        with self.assertRaisesRegex(ValueError,"PENDING"):
-            policy.require_approved(self.pending)
-        with patch.object(policy,"ROOT",self.root), patch.object(job,"ROOT",self.root):
-            with self.assertRaisesRegex(ValueError,"PENDING"):
-                job.main(["--config",str(self.root/policy.CONFIG),"--output-root",str(self.root/"output")])
-        self.assertFalse((self.root/"output").exists())
-        for old in (experiment.runtime_smoke.ATTEMPT6_AUTHORIZATION,*experiment.runtime_smoke.RETIRED_AUTHORIZATIONS):
-            with self.assertRaisesRegex(ValueError,"own authorization"):
-                policy.require_approved(dict(self.pending,authorization_id=old))
+        with self.assertRaisesRegex(ValueError, "PENDING"):
+            policy.require_approved(self.pending, root=self.root)
+        with patch.object(job, "ROOT", self.root):
+            with self.assertRaisesRegex(ValueError, "PENDING"):
+                job.main(["--config", str(self.root / policy.CONFIG), "--output-root",
+                          str(self.root / "output"), "--authorization", self.auth])
+        self.assertFalse((self.root / "output").exists())
+        for old in (experiment.runtime_smoke.ATTEMPT6_AUTHORIZATION,
+                    *experiment.runtime_smoke.RETIRED_AUTHORIZATIONS, policy.LEGACY_ID):
+            with self.assertRaises(ValueError):
+                policy.build_plan(authorization_id=old, root=self.root)
         with self.assertRaises(ValueError):
-            experiment.runtime_smoke.build_plan("generate",policy.AUTHORIZATION)
+            experiment.runtime_smoke.build_plan("generate", self.auth)
 
     def test_exact_mock_activation_and_atomic_claim(self):
         self.approve()
-        with patch.object(policy,"ROOT",self.root):
-            plan = policy.build_plan()
-            policy.require_approved(plan)
-            ledger = self.root/"ledger"
-            path = policy.claim(plan,ledger)
-            self.assertEqual(json.loads(path.read_bytes())["authorization_id"],policy.AUTHORIZATION)
-            with self.assertRaises(FileExistsError):
-                policy.claim(plan,ledger)
-            symlink = self.root/"redirect"
-            symlink.symlink_to(ledger)
-            with self.assertRaises(FileExistsError):
-                policy.claim(plan,symlink)
-        self.assertFalse(self.pending["allocation_authorized"])
+        plan = self.plan()
+        policy.require_approved(plan, root=self.root, clock=lambda: self.fixed)
+        record = policy.claim_record(plan, "1" * 64, "2" * 40, self.fixed.isoformat())
+        path = policy.exclusive_record(self.ledger, self.auth, record)
+        self.assertEqual(json.loads(path.read_bytes()), record)
+        with self.assertRaises(FileExistsError):
+            policy.exclusive_record(self.ledger, self.auth, record)
+        with self.assertRaises(FileExistsError):
+            policy.require_unconsumed(plan, self.root)
+        symlink = self.root / "redirect"
+        symlink.symlink_to(self.ledger)
+        with self.assertRaisesRegex(ValueError, "Symlink"):
+            policy.exclusive_record(symlink, self.auth, record)
 
-    def test_approval_date_bounds_in_kst_through_registration(self):
-        # 2026-12-11 UTC is already 2026-12-12 in Seoul.
-        instant = datetime(2026, 12, 11, 15, 1, tzinfo=timezone.utc)
-        draft = json.loads((self.root / policy.DRAFT).read_bytes())
-        source_sha = policy.build_plan(root=self.root)["source_content_sha256"]
-        with patch.object(policy, "datetime") as clock:
-            clock.now.side_effect = instant.astimezone
-            approved = self.approve()
-            for value in ("2026-12-09", "2026-12-12"):
-                with self.subTest(value=value):
-                    candidate = policy.expected_approval(draft, value, source_sha, risk_accepted=True)
-                    self.write_approval(candidate)
-                    self.assertTrue(policy.build_plan(root=self.root)["allocation_authorized"])
-            for value in ("2026-12-01", "2026-12-08", "2026-12-13",
-                          "2026-02-30", "20261212", "2026/12/12"):
-                with self.subTest(value=value):
-                    with self.assertRaises(ValueError):
-                        policy.expected_approval(draft, value, source_sha, risk_accepted=True)
-                    self.write_approval(dict(approved, approval_date=value))
-                    with self.assertRaises(ValueError):
-                        policy.build_plan(root=self.root)
+    def test_approval_utc_window_registration_and_start(self):
+        self.approve()
+        plan = self.plan()
+        policy.require_approved(plan, root=self.root, clock=lambda: self.fixed)
+        clock = lambda: self.fixed
+        for start in ("2026-12-10T04:29:59Z", "2026-12-10T05:00:01Z",
+                      "2026-12-10T05:00:00", "2026-12-10T14:00:00+09:00", "2026-02-30T02:00:00Z"):
+            with self.subTest(start=start), self.assertRaises(ValueError):
+                policy.validate_start(plan, start, clock=clock)
+        with self.assertRaises(ValueError):
+            policy.validate_start(plan, clock=lambda: datetime(2026, 12, 10, 6, tzinfo=timezone.utc))
+        with self.assertRaises(ValueError):
+            policy.validate_start(plan, clock=lambda: datetime(2026, 12, 10, 4, tzinfo=timezone.utc))
+        for end in ("2026-12-10T04:00:00Z", "2026-12-13T04:00:01Z", None):
+            with self.subTest(end=end):
+                self.write_draft(dict(plan["draft"], not_after=end))
+                with self.assertRaises(ValueError):
+                    self.plan()
 
     def test_bad_registration_pin_and_tampered_criteria_cannot_activate(self):
         approved = self.approve()
-        registration = self.root / policy.REGISTRATION
-        for invalid_pin in ("bad-sha", "0" * 64):
-            with self.subTest(invalid_pin=invalid_pin):
-                registration.write_text(invalid_pin + "\n")
-                with self.assertRaisesRegex(ValueError, "SHA"):
-                    policy.build_plan(root=self.root)
-        self.write_approval(approved)
+        for invalid in ("bad-sha", "0" * 64):
+            (self.folder / "approval.sha256").write_text(invalid + "\n")
+            with self.assertRaisesRegex(ValueError, "SHA"):
+                self.plan()
         criteria = self.root / policy.CRITERIA
         criteria.write_bytes(criteria.read_bytes() + b" ")
         self.write_approval(dict(approved, criteria_sha256=policy.digest(criteria.read_bytes())))
         with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
-            policy.build_plan(root=self.root)
+            self.plan()
 
-    def test_approved_job_consumes_once_after_bootstrap_and_before_backend(self):
+    def transport(self):
         self.approve()
+        plan = self.plan()
         config = self.root / policy.CONFIG
         output = self.root / "output"
-        with patch.object(policy,"ROOT",self.root), patch.object(job,"ROOT",self.root):
-            plan = policy.build_plan()
-            with patch.object(job,"BOOTSTRAP_LEDGER",self.root/"bootstrap"):
-                with self.assertRaisesRegex(SafetyFailure,"Bootstrap claim"):
-                    job.run(config,output)
-                self.assertFalse(output.exists())
-                archive = self.root / "transfer.zip"
-                archive.write_bytes(b"archive fixture")
-                ledger = self.root / "bootstrap"
-                ledger.mkdir()
-                record = dict(validation_authorization=policy.AUTHORIZATION, job=policy.JOB,
-                    run_name=policy.RUN, baseline_session=plan["authorization_policy"]["session"],
-                    remote_config_path=str(config), remote_output_root=str(output), source="archive",
-                    remote_source_archive=str(archive), source_archive_sha256=policy.digest(archive.read_bytes()),
-                    repo_ref="0"*40, **{k:plan[k] for k in ("authorization_sha256","source_content_sha256",
-                                                           "criteria_sha256","config_sha256")})
-                (ledger/f"{policy.AUTHORIZATION}.json").write_text(json.dumps(record))
-                with patch.object(job,"BaselineBackend") as backend, patch.object(
-                        job,"run_phases",return_value={"technical":"PASS"}):
-                    run_dir = job.run(config,output)
-                backend.assert_called_once_with(plan)
-                self.assertTrue((self.root/"results/.runtime_authorization_claims"/f"{policy.AUTHORIZATION}.json").is_file())
-                self.assertEqual(json.loads((run_dir/"job_manifest.json").read_bytes())["status"],"succeeded")
-                with self.assertRaisesRegex(SafetyFailure,"Existing Baseline artifact"):
-                    job.run(config,output)
+        archive = self.root / "transfer.zip"
+        archive_sha = policy.make_archive(self.root, archive, plan)
+        claim = policy.claim_record(plan, archive_sha, "2" * 40, self.fixed.isoformat())
+        record = dict(claim, validation_authorization=self.auth, job=policy.JOB, run_name=policy.RUN,
+                      job_path="experiments/jobs/growth019_baseline.py", remote_repo_dir=str(self.root),
+                      remote_config_path=str(config), remote_output_root=str(output), source="archive",
+                      remote_source_archive=str(archive), repo_ref=claim["git_commit"], launcher_claim=claim,
+                      allocation_started_at_utc=self.fixed.isoformat(), archive_entries=policy.archive_hashes(self.root, plan))
+        return plan, config, output, record
 
-    def test_launcher_cleanup_even_when_execution_or_recovery_fails(self):
-        self.approve()
-        with patch.object(policy,"ROOT",self.root):
-            plan = policy.build_plan()
-            run = self.root / "local-run"
-            run.mkdir()
-            (run/"source.zip").write_bytes(b"archive")
-            def allocate(session,gpu,*,on_allocation_attempt,report_dir):
-                on_allocation_attempt()
-            with patch.object(launch_colab,"ensure_validation_session_once",side_effect=allocate), \
-                 patch.object(launch_colab,"run_cmd_retry") as upload, \
-                 patch.object(launch_colab,"run_cmd",return_value=SimpleNamespace(returncode=2)) as remote, \
-                 patch.object(launch_colab,"recover_validation_artifacts",side_effect=RuntimeError("recovery")) as recovery, \
-                 patch.object(launch_colab,"stop_validation_session") as stop, \
-                 patch("experiments.runners.validation_cli_environment.verify_validation_cli_environment"):
-                with self.assertRaisesRegex(RuntimeError,"recovery"):
-                    launch_colab.launch_validation_once(prepared=plan,root=self.root,
-                        session=plan["authorization_policy"]["session"],gpu="L4",local_run_dir=run,
-                        local_config=self.root/policy.CONFIG,remote_config_path="/content/config.toml",
-                        remote_source_archive="/content/source.zip",bootstrap=run/"bootstrap.py",exec_timeout=900,
-                        remote_output_root="/content/artifacts",name=policy.RUN)
-            self.assertEqual(upload.call_count,2)
-            remote.assert_called_once()
-            recovery.assert_called_once()
-            stop.assert_called_once()
-            self.assertTrue((self.root/"results/.authorization_claims"/f"{policy.AUTHORIZATION}.json").is_file())
+    def test_approved_job_consumes_once_after_bootstrap_and_before_backend(self):
+        plan, config, output, record = self.transport()
+        ledger = self.root / "bootstrap"
+        validate = policy.validate_start
+        with (patch.object(job, "ROOT", self.root), patch.object(job, "BOOTSTRAP_LEDGER", ledger),
+              patch.object(policy, "validate_start", side_effect=lambda *a, **kw: validate(*a, clock=lambda: self.fixed))):
+            with self.assertRaisesRegex(SafetyFailure, "Bootstrap claim"):
+                job.run(config, output, self.auth)
+            self.assertFalse(output.exists())
+            policy.exclusive_record(ledger, self.auth, record)
+            with patch.object(job, "BaselineBackend") as backend, patch.object(
+                    job, "run_phases", return_value={"technical":"PASS"}):
+                run_dir = job.run(config, output, self.auth)
+            backend.assert_called_once_with(plan, started_at=self.fixed.isoformat())
+            self.assertTrue((self.root / policy.RUNTIME_LEDGER / f"{self.auth}.json").is_file())
+            self.assertEqual(json.loads((run_dir / "job_manifest.json").read_bytes())["status"], "succeeded")
+            with self.assertRaisesRegex(SafetyFailure, "Existing Baseline artifact"):
+                job.run(config, output, self.auth)
+
+    def test_remote_claim_or_archive_mismatch_precedes_backend(self):
+        plan, config, output, record = self.transport()
+        for key, value in (("launcher_claim", {**record["launcher_claim"], "session":"different"}),
+                           ("authorization_sha256", "0" * 64), ("execution_instance_id","different"),
+                           ("source_archive_sha256", "0" * 64), ("archive_entries", {})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                policy.validate_transport(plan, dict(record, **{key:value}), config, output, self.root,
+                                          clock=lambda: self.fixed)
+        archive = Path(record["remote_source_archive"])
+        with zipfile.ZipFile(archive, "a") as zipped:
+            zipped.writestr("../outside", "disallowed")
+        sha = policy.digest(archive.read_bytes())
+        record.update(source_archive_sha256=sha, launcher_claim=dict(record["launcher_claim"], source_archive_sha256=sha))
+        with self.assertRaises(ValueError):
+            policy.validate_transport(plan, record, config, output, self.root, clock=lambda: self.fixed)
 
     def test_mutated_approval_fields_require_new_scope_even_with_new_pin(self):
-        original = self.approve()
-        for override in [dict(criteria_sha256="0"*64),dict(authorization_id=experiment.runtime_smoke.ATTEMPT6_AUTHORIZATION),
-                         dict(scope=dict(original["scope"],cases=[])),dict(scope=dict(original["scope"],layer=6)),
-                         dict(scope=dict(original["scope"],zero_hook={"feature":12207,"coefficient":1}))]:
-            self.write_approval(dict(original,**override))
-            with self.assertRaisesRegex(ValueError,"scope mismatch"):
-                policy.build_plan(root=self.root)
+        approved = self.approve()
+        scope = approved["scope"]
+        for override in [dict(criteria_sha256="0" * 64), dict(authorization_id=policy.LEGACY_ID),
+                         dict(scope={}), dict(calls={}), dict(scope=dict(scope, layer=6)),
+                         dict(scope=dict(scope, zero_hook=dict(scope["zero_hook"], coefficient=1))),
+                         dict(approved_at="2026-12-11T04:30:00Z")]:
+            self.write_approval(dict(approved, **override))
+            reason = "outside the validity window" if "approved_at" in override else "invalid scope/draft binding"
+            with self.subTest(override=override), self.assertRaisesRegex(ValueError, reason):
+                self.plan()
 
     def test_reference_draft_config_criteria_and_registration_tamper(self):
         self.approve()
-        files = [policy.CONFIG,policy.DRAFT,policy.CRITERIA,policy.APPROVAL,
-                 Path(self.pending["criteria"]["sources"]["tf_scores"]["path"])]
-        for file in files:
-            p = self.root/file
-            data = p.read_bytes()
-            p.write_bytes(data+b" ")
-            with self.subTest(file=file),self.assertRaisesRegex(ValueError,"SHA-256 mismatch"):
-                policy.build_plan(root=self.root)
-            p.write_bytes(data)
-        p = self.root/"scripts/extra.py"
-        p.parent.mkdir(exist_ok=True)
-        p.write_text("pass\n")
-        with self.assertRaisesRegex(ValueError,"scope mismatch"):
-            policy.build_plan(root=self.root)
+        files = [self.root / policy.CONFIG, self.root / policy.CRITERIA, self.folder / "draft.json",
+                 self.folder / "approval.json",
+                 self.root / self.pending["criteria"]["sources"]["tf_scores"]["path"]]
+        for path in files:
+            data = path.read_bytes()
+            path.write_bytes(data + b" ")
+            with self.subTest(file=path.name), self.assertRaises(ValueError):
+                self.plan()
+            path.write_bytes(data)
+        extra = self.root / "tests/extra.py"
+        extra.parent.mkdir(exist_ok=True)
+        extra.write_text("pass\n")
+        with self.assertRaisesRegex(ValueError, "research digest"):
+            self.plan()
 
     def test_launcher_pending_before_claim_or_remote(self):
-        with patch.object(launch_colab,"run_cmd") as cli:
-            with self.assertRaisesRegex(ValueError,"PENDING"):
-                launch_colab.launch_one(self.root/policy.CONFIG,root=self.root,
-                    session=self.pending["authorization_policy"]["session"],keep_session=False,
-                    default_gpu="L4",default_tpu=None,exec_timeout=900,allocation_attempts=1,
-                    allocation_retry_delay=0,dry_run=False)
+        with patch.object(launch_colab, "run_cmd") as cli:
+            with self.assertRaisesRegex(ValueError, "PENDING"):
+                launch_colab.launch_one(
+                    self.root / policy.CONFIG, root=self.root, authorization_id=self.auth,
+                    session=self.session, keep_session=False, default_gpu="L4", default_tpu=None,
+                    exec_timeout=900, allocation_attempts=1, allocation_retry_delay=0, dry_run=False,
+                )
         cli.assert_not_called()
-        self.assertFalse((self.root/"results/runs").exists())
+        self.assertFalse((self.root / "results/runs").exists())

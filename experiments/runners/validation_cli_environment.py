@@ -69,3 +69,52 @@ print(json.dumps({'versions':versions, 'files':files}))
                             capture_output=True, text=True)
     if json.loads(result.stdout) != {'versions': VERSIONS, 'files': FINGERPRINTS}:
         raise ValueError('Validation installed CLI/transport differs from preflight')
+
+
+# Use the pinned CLI interpreter and its actual model. SettingsStore.load would
+# take a lock and convert a validation failure into Settings() with updates on.
+_BASELINE_SETTINGS_PROBE = '''
+import json
+import os
+from pathlib import Path
+import sys
+
+def read_only(event, args):
+    if event == "open":
+        flags = args[2]
+        if flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND):
+            raise PermissionError("CLI settings probe is read-only")
+    if event.startswith(("os.", "socket.", "subprocess.")) and event not in (
+        "os.listdir", "os.scandir",
+    ):
+        raise PermissionError("CLI settings probe cannot perform external operations")
+
+sys.addaudithook(read_only)
+version = f"python{sys.version_info.major}.{sys.version_info.minor}"
+sys.path.append(str(Path(sys.executable).parent.parent / "lib" / version / "site-packages"))
+from colab_cli.state import Settings
+
+try:
+    value = Settings.model_validate(json.load(sys.stdin))
+except Exception:
+    raise SystemExit(1) from None
+raise SystemExit(0 if value.enable_update_check is False else 1)
+'''
+
+
+def require_baseline_update_check_disabled(settings_path=None):
+    """Require an explicit false that survives the installed CLI's model validation."""
+    path = Path.home() / ".config/colab-cli/settings.json" if settings_path is None else settings_path
+    from experiments.growth019_baseline_policy import file_bytes, strict_json
+
+    data = file_bytes(path)
+    settings = strict_json(data)
+    if settings.get("enable_update_check") is not False:
+        raise ValueError("Set enable_update_check to false in Colab CLI settings before Baseline execution")
+    try:
+        result = subprocess.run([PYTHON, "-I", "-S", "-B", "-c", _BASELINE_SETTINGS_PROBE],
+                                input=data, capture_output=True, timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError("Colab CLI settings validation unavailable") from error
+    if result.returncode != 0:
+        raise ValueError("Colab CLI settings rejected by installed schema")

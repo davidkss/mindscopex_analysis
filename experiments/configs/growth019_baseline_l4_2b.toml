@@ -9,5 +9,4 @@ gpu = "L4"
 source = "archive"
 
 [baseline]
-authorization = "growth019-baseline-20261209-l4"
 criteria = "experiments/inputs/growth019_baseline_criteria.json"

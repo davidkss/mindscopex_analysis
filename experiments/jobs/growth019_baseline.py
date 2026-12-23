@@ -1,6 +1,5 @@
 """Guarded Colab job and direct entry point for the Growth019 Baseline."""
 import argparse
-import json
 from pathlib import Path
 import sys
 
@@ -17,28 +16,18 @@ BOOTSTRAP_LEDGER = Path("/content/mindscopex_authorizations")
 
 
 def require_bootstrap(plan, config, output_root):
-    marker = BOOTSTRAP_LEDGER / f"{policy.AUTHORIZATION}.json"
-    if not marker.is_file() or any(p.is_symlink() for p in (marker, *marker.parents)):
-        raise SafetyFailure("Missing or unsafe Baseline Bootstrap claim")
-    record = json.loads(marker.read_bytes())
-    expected = dict(validation_authorization=policy.AUTHORIZATION, job=policy.JOB, run_name=policy.RUN,
-                    baseline_session=plan["authorization_policy"]["session"],
-                    remote_config_path=str(Path(config).resolve()), remote_output_root=str(Path(output_root).resolve()),
-                    source="archive", **{k:plan[k] for k in ("authorization_sha256","source_content_sha256",
-                                                            "criteria_sha256","config_sha256")})
-    if any(record.get(key) != value for key,value in expected.items()):
-        raise SafetyFailure("Baseline Bootstrap claim scope mismatch")
-    archive = Path(record["remote_source_archive"])
-    if not archive.is_file() or archive.is_symlink():
-        raise SafetyFailure("Missing Baseline uploaded source archive")
-    policy.pinned_bytes(archive, record["source_archive_sha256"])
-    return dict(session=record["baseline_session"], source_archive_sha256=record["source_archive_sha256"],
-                git_ref=record["repo_ref"])
+    marker = BOOTSTRAP_LEDGER / f"{plan['authorization_id']}.json"
+    try:
+        record = policy.strict_json(policy.file_bytes(marker))
+        return policy.validate_transport(plan, record, Path(config), Path(output_root), ROOT)
+    except (ValueError, KeyError, OSError) as error:
+        raise SafetyFailure(f"Missing or invalid Baseline Bootstrap claim: {error}") from error
 
 
-def run(config, output_root):
-    plan = policy.build_plan(config)
-    policy.require_approved(plan)
+def run(config, output_root, authorization_id, *, bootstrap_observed_at=None):
+    plan = policy.build_plan(config, authorization_id, root=ROOT)
+    if not plan["allocation_authorized"]:
+        raise ValueError("Baseline approval PENDING")
     bootstrap = require_bootstrap(plan, config, output_root)
     run_dir = Path(output_root) / policy.RUN
     if any(path.is_symlink() for path in (run_dir, *run_dir.parents)):
@@ -46,17 +35,29 @@ def run(config, output_root):
     run_dir.mkdir(parents=True, exist_ok=True)
     if any(path.name != "job.log" or path.is_symlink() or not path.is_file() for path in run_dir.iterdir()):
         raise SafetyFailure("Existing Baseline artifact directory")
-    policy.claim(plan, ROOT / "results/.runtime_authorization_claims", output_dir=str(run_dir))
+    policy.exclusive_record(ROOT / policy.RUNTIME_LEDGER, authorization_id,
+                            dict(bootstrap, output_dir=str(run_dir)))
     artifacts = Artifacts(run_dir, plan["criteria"]["artifacts"])
     budget = Budget(plan["criteria"]["counts"])
-    manifest = {key: plan[key] for key in ("authorization_id", "authorization_sha256", "run_id",
-                                           "source_content_sha256", "criteria_sha256", "config_sha256")}
-    manifest.update(bootstrap)
+    manifest = dict(bootstrap)
+    if bootstrap_observed_at is not None:
+        started_at = bootstrap["allocation_started_at_utc"]
+        try:
+            elapsed = policy.utc_time(bootstrap_observed_at) - policy.utc_time(started_at)
+        except ValueError:
+            # Optional telemetry is never an input to an authorization decision.
+            manifest["bootstrap_clock_observation"] = {"status": "unavailable"}
+        else:
+            manifest["bootstrap_clock_observation"] = {
+                "allocation_started_at_utc": started_at,
+                "bootstrap_observed_at_utc": bootstrap_observed_at,
+                "difference_seconds": elapsed.total_seconds(),
+            }
     manifest["revisions"] = plan["criteria"]["revisions"]
     manifest["reference_sources"] = plan["criteria"]["sources"]
     artifacts.json("execution_manifest.json", manifest)
     try:
-        backend = BaselineBackend(plan)
+        backend = BaselineBackend(plan, started_at=bootstrap["allocation_started_at_utc"])
         backend.load(artifacts)
         result = run_phases(backend, plan["criteria"], budget, artifacts.json)
         artifacts.json("result.json", result)
@@ -76,8 +77,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--authorization", required=True)
+    parser.add_argument("--bootstrap-observed-at-utc")
     args = parser.parse_args(argv)
-    return run(args.config, args.output_root)
+    return run(args.config, args.output_root, args.authorization,
+               bootstrap_observed_at=args.bootstrap_observed_at_utc)
 
 
 if __name__ == "__main__":

@@ -260,8 +260,12 @@ def _read_attempt6_approval(path, expected_sha):
 
 
 # Reconstruct and verify the entire final policy before opening the single active slot.
+# The Baseline-only archive omits both Attempt6 policy files. No Validation-only
+# execution slot is opened in that archive. A partial pair still fails validation.
+_attempt6_packaged = any(path.exists() or path.is_symlink() for path in (ATTEMPT6_POLICY, ATTEMPT6_DRAFT))
 AUTHORIZATIONS, ACTIVE_AUTHORIZATION = _configure_authorizations(
-    RETIRED_AUTHORIZATIONS, ATTEMPT5_APPROVED_SHA, attempt6_sha=ATTEMPT6_APPROVED_SHA
+    RETIRED_AUTHORIZATIONS, ATTEMPT5_APPROVED_SHA,
+    attempt6_sha=ATTEMPT6_APPROVED_SHA if _attempt6_packaged else None,
 )
 
 

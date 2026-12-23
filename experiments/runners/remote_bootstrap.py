@@ -13,13 +13,16 @@ def render_bootstrap(payload: dict[str, Any]) -> str:
     return f'''\
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+import stat
+import zipfile
+from pathlib import Path, PurePosixPath
 
 PAYLOAD = json.loads(r"""{serialized}""")
 QWEN35_TRANSFORMERS_REVISION = "{QWEN35_TRANSFORMERS_REVISION}"
@@ -80,6 +83,36 @@ def prepare_source():
     raise ValueError(f"Unknown source mode: {{source!r}}")
 
 
+def prepare_baseline():
+    archive = Path(PAYLOAD["remote_source_archive"])
+    for key, path in (("source_archive_sha256", archive),
+                      ("config_sha256", Path(PAYLOAD["remote_config_path"]))):
+        if any(p.is_symlink() for p in (path, *path.parents)) or not path.is_file():
+            raise ValueError("Missing or unsafe Baseline upload")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != PAYLOAD[key]:
+            raise ValueError("Baseline uploaded file SHA mismatch")
+    expected = PAYLOAD["archive_entries"]
+    with zipfile.ZipFile(archive) as zipped:
+        entries = zipped.infolist()
+        if len(entries) != len(expected) or set(zipped.namelist()) != set(expected):
+            raise ValueError("Unexpected or duplicate Baseline archive entries")
+        for entry in entries:
+            path = PurePosixPath(entry.filename)
+            if (path.is_absolute() or ".." in path.parts or path.as_posix() != entry.filename
+                    or chr(92) in entry.filename or ".git" in path.parts
+                    or not stat.S_ISREG(entry.external_attr >> 16)
+                    or hashlib.sha256(zipped.read(entry)).hexdigest() != expected[entry.filename]):
+                raise ValueError("Unsafe Baseline archive entry")
+    repo_dir = prepare_source()
+    sys.path.insert(0, str(repo_dir))
+    from experiments import growth019_baseline_policy as policy
+    plan = policy.build_plan(Path(PAYLOAD["remote_config_path"]), PAYLOAD["authorization_id"], root=repo_dir)
+    policy.validate_transport(plan, PAYLOAD, Path(PAYLOAD["remote_config_path"]),
+                              Path(PAYLOAD["remote_output_root"]), repo_dir)
+    policy.exclusive_record(Path("/content/mindscopex_authorizations"), plan["authorization_id"], PAYLOAD)
+    return repo_dir
+
+
 def ensure_dependencies(repo_dir):
     probe = subprocess.run(
         [sys.executable, "-c", "from transformers import AutoModelForMultimodalLM"],
@@ -101,7 +134,9 @@ def ensure_dependencies(repo_dir):
 
 
 def main():
-    if PAYLOAD.get("validation_authorization"):
+    baseline = PAYLOAD.get("job") == "growth019_baseline"
+    observed_at = datetime.now(timezone.utc).isoformat() if baseline else None
+    if not baseline and PAYLOAD.get("validation_authorization"):
         # Persist outside the unpacked source so a second bootstrap cannot erase this claim.
         ledger = Path("/content/mindscopex_authorizations")
         if ledger.is_symlink():
@@ -113,7 +148,7 @@ def main():
                               ("source_archive_sha256", "remote_source_archive")):
             if hashlib.sha256(Path(PAYLOAD[filename]).read_bytes()).hexdigest() != PAYLOAD[key]:
                 raise ValueError("Validation-only uploaded file SHA mismatch")
-    repo_dir = prepare_source()
+    repo_dir = prepare_baseline() if baseline else prepare_source()
     os.environ["MINDSCOPEX_ROOT"] = str(repo_dir.resolve())
     os.chdir(repo_dir)
     ensure_dependencies(repo_dir)
@@ -152,6 +187,9 @@ def main():
     job_log = run_dir / "job.log"
     command = [sys.executable, job_path, "--config", PAYLOAD["remote_config_path"],
                "--output-root", output_root]
+    if baseline:
+        command.extend(["--authorization", PAYLOAD["authorization_id"]])
+        command.extend(["--bootstrap-observed-at-utc", observed_at])
     if is_letter:
         child_env = dict(os.environ, **{{TOKEN_ENV: letter_token}})
         try:

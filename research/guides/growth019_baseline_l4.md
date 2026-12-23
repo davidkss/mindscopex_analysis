@@ -83,3 +83,14 @@ bash experiments/run_colab.sh experiments/configs/growth019_baseline_l4_2b.toml 
 CPU Dry-run은 Source ZIP, Config, Launcher Manifest, Bootstrap을 생성한다. 실제 실행은
 별도 사용자 승인, 활성화 검증·감사, Commit·Push, 직전 점검이 완료된 이후 사용자 WSL에서만
 진행한다. [실험 설계](../plans/2026-12-09_growth019_baseline.md).
+
+## 후속 실행별 승인 정책 v2
+
+위 절차는 2026-12-09에 등록하고 이후 소비한 최초 Baseline 승인에 대한 이력이다.
+다음 실행은 `--authorization`에 새 실행별 ID를 지정하는 v2 정책을 따른다. 신규
+Draft는 PENDING이며 독립 감사·최종 검토와 사용자 승인 전 실제 GPU 실행은 NO-GO다.
+[실행별 승인 정책과 CPU 검증](growth019_baseline_authorization_v2.md).
+
+승인 활성화 및 GPU 할당 직전에는 지정 환경의 Windows 동기화 상태와 Windows·WSL의 UTC를
+확인한다. 조회 오류·동기화 불확실 또는 두 UTC의 절댓값 차이가 30초를 초과하면 중단한다.
+[Windows와 WSL 사전 점검 절차](growth019_baseline_authorization_v2.md#windows와-wsl의-utc-사전-점검).

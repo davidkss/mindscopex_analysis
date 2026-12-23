@@ -204,8 +204,12 @@ def sae_measure(activation, sae, tokenizer, position, budget):
 
 
 class BaselineBackend(runtime_smoke.RuntimeBackend):
+    def __init__(self, plan, *, started_at):
+        self.approved_start = started_at
+        super().__init__(plan)
+
     def _require_plan(self, plan):
-        policy.require_approved(plan)
+        policy.require_approved(plan, started_at=self.approved_start)
 
     def load(self, artifacts):
         self.artifacts = artifacts

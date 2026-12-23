@@ -1,0 +1,174 @@
+{
+  "schema": 2,
+  "inventory_schema": 2,
+  "authorization_id": "growth019-baseline-20261210-l4-r2",
+  "execution_instance_id": "growth019-baseline-20261210-l4-r2",
+  "job": "growth019_baseline",
+  "run_id": "growth019_baseline_l4_2b",
+  "session": "mindscopex-growth019-baseline-20261210-r2",
+  "not_before": null,
+  "not_after": null,
+  "authorization_status": "pending",
+  "allocation_authorized": false,
+  "execution_ready": false,
+  "source_content_sha256": "378fb3c05ee9d13386a3067bce2ee2f3e63fe1721032aab0c8e1a17a93197f3e",
+  "config_sha256": "fae9bdcf0e15b480fc39a149c3569c96fdcc6aae636f42a4e7f523768a60bef0",
+  "criteria_sha256": "90ee14befdd420be963e90acacac0087a1cb685550b7acd52a437098b11c30ef",
+  "reference_sha256": "28dd4fe0951b654fb46a14c60b7943a4e7b607ae2dfd9ad0cbcfe55e33102265",
+  "environment": {
+    "gpu": "L4",
+    "device_name": "NVIDIA L4",
+    "cuda_capability": [
+      8,
+      9
+    ],
+    "native_bf16": true,
+    "execution_actor": "user_wsl",
+    "identity_sha256": "7de9a95e434d4d28038873d931ccb5936aab736f0fb9c8a2cc9522731d1f6704"
+  },
+  "scope": {
+    "revisions": {
+      "model": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+      "tokenizer": "b1485b2fa6dfa1287294f269f5fb618e03d52d7c",
+      "sae": "132ea3697b591df9ee46d738aa1d528e3c6082f7"
+    },
+    "layer": 5,
+    "zero_hook": {
+      "layer": 5,
+      "feature": 30908,
+      "coefficient": 0,
+      "token_position": "all"
+    },
+    "phases": {
+      "A": {
+        "repeats": 3,
+        "generate": 9,
+        "forward": 45
+      },
+      "B": {
+        "repeats": 1,
+        "generate": 3,
+        "forward": 15
+      },
+      "C": {
+        "repeats": 1,
+        "generate": 3,
+        "forward": 15
+      },
+      "D": {
+        "repeats": 1,
+        "generate": 3,
+        "forward": 15
+      }
+    },
+    "generation": {
+      "do_sample": false,
+      "num_beams": 1,
+      "num_return_sequences": 1,
+      "max_new_tokens": 16,
+      "use_cache": true,
+      "renormalize_logits": true,
+      "eos_token_id": [
+        248044
+      ],
+      "pad_token_id": 248044,
+      "attention_mask": "all ones for single unpadded prompt",
+      "trie": "production binary choice",
+      "prefix_allowed_tokens_fn": "production candidate trie callback",
+      "chat_template": false,
+      "prompt_add_special_tokens": true,
+      "candidate_add_special_tokens": false,
+      "eval": true,
+      "inference_mode": true,
+      "reuse_cache": false,
+      "expected_steps": 5,
+      "historical_explicit_settings": {
+        "verified": [
+          "do_sample=False",
+          "renormalize_logits=True",
+          "max_new_tokens=16",
+          "eos_token_id=[248044]",
+          "pad_token_id=248044",
+          "model eval",
+          "use_cache=True in model generation config"
+        ],
+        "unverified_effective": [
+          "explicit beam and return-sequence keywords",
+          "attention mask values",
+          "effective logits processor order",
+          "no previous KV object evidence"
+        ],
+        "production_source": [
+          "plain-text prompt with tokenizer defaults",
+          "separate candidate encode(add_special_tokens=False)",
+          "production candidate trie",
+          "torch.inference_mode"
+        ]
+      }
+    },
+    "cases": [
+      "crt_fresh_v2_growth_019",
+      "crt_fresh_v2_growth_004",
+      "crt_fresh_v2_growth_016"
+    ]
+  },
+  "calls": {
+    "generate": {
+      "expected": 18,
+      "maximum": 18
+    },
+    "forward": {
+      "expected": 90,
+      "maximum": 288
+    },
+    "capture": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "zero_hook": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "zero_add": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "encode": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "decode": {
+      "expected": 15,
+      "maximum": 48
+    },
+    "extra_forward": {
+      "expected": 0,
+      "maximum": 0
+    },
+    "nonzero": {
+      "expected": 0,
+      "maximum": 0
+    },
+    "allocation": {
+      "expected": 1,
+      "maximum": 1
+    },
+    "reallocation": {
+      "expected": 0,
+      "maximum": 0
+    }
+  },
+  "limits": {
+    "max_allocation_attempts": 1,
+    "automatic_execution_retries": 0,
+    "allocation_retry_delay": 0,
+    "automatic_session_cleanup": true,
+    "exec_timeout_seconds": 900
+  },
+  "risks": {
+    "http_401_and_307_308_post_replay": true,
+    "duplicate_or_residual_assignments_possible": true,
+    "actual_cu_and_cost_limit": "unenforceable",
+    "timeout_is_session_lifetime_limit": false
+  }
+}

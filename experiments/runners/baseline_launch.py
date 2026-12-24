@@ -17,11 +17,14 @@ USAGE = re.compile(
 )
 
 
-def write_record(path, value):
+def write_record(path, value, *, durable=False):
     fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as stream:
         json.dump(value, stream, indent=2)
         stream.write("\n")
+        if durable:
+            stream.flush()
+            os.fsync(stream.fileno())
 
 
 def capture(*args, allocation=False):
@@ -93,15 +96,21 @@ def _cleanup(session, run_dir):
 
 
 def run(*, plan, root, run_dir, payload, local_config, bootstrap, recover, transfer, execute, verify_result):
+    from experiments.runners import baseline_notebook
+
     archive = run_dir / "source.zip"
     session = plan["session"]
+    notebook = policy.execution_mode(plan["draft"]) == policy.NOTEBOOK
     environment = _cli_policy(plan, root)
     with policy.execution_lock(root):
+        baseline_notebook.require_no_reservation(root)
         policy.require_approved(plan, root=root)
         policy.require_unconsumed(plan, root)
         validation_cli_environment.verify_validation_cli_environment(environment, root)
         validation_cli_environment.require_baseline_update_check_disabled()
         initial_head = baseline_git.trust_gate(root, plan)
+        if notebook:
+            baseline_notebook.verify_cli_inventory()
         if not observe(session, run_dir, "before"):
             raise RuntimeError("Baseline requires unambiguous empty server state before allocation")
         head = baseline_git.trust_gate(root, plan)
@@ -115,7 +124,13 @@ def run(*, plan, root, run_dir, payload, local_config, bootstrap, recover, trans
         policy.require_unconsumed(plan, root)
         start = policy.validate_start(plan)
         claim = policy.claim_record(plan, payload["source_archive_sha256"], head, start)
+        if notebook:
+            baseline_notebook.reserve(root, run_dir, claim)
         policy.exclusive_record(root / policy.LAUNCHER_LEDGER, plan["authorization_id"], claim)
+        if notebook:
+            baseline_notebook.sync_directory(root / policy.LAUNCHER_LEDGER)
+            baseline_notebook.sync_directory(root / "results")
+            return baseline_notebook.handoff(root, plan, run_dir, payload, claim, bootstrap)
         request_start = policy.validate_start(plan)
         if policy.utc_time(request_start) < policy.utc_time(start):
             raise ValueError("Baseline clock moved backwards before allocation")
@@ -185,9 +200,13 @@ def verify_artifacts(run_dir, recovery, claim, started_at):
         raise RuntimeError("Baseline artifacts could not be recovered")
     folder = Path(recovery["artifact_dir"])
     record = policy.strict_json(policy.file_bytes(folder / "job_manifest.json"))
-    expected = dict(claim, allocation_started_at_utc=started_at)
+    notebook = policy.execution_mode(claim) == policy.NOTEBOOK
+    start_field = policy.NOTEBOOK_START if notebook else "allocation_started_at_utc"
+    expected = dict(claim, **{start_field: started_at})
     if record.get("status") != "succeeded" or any(record.get(key) != value for key, value in expected.items()):
         raise RuntimeError("Recovered Baseline job does not match Launcher provenance")
+    if policy.execution_mode(record) != policy.execution_mode(claim):
+        raise RuntimeError("Recovered Baseline mode differs from Launcher provenance")
     inventory_path = folder / "artifact_inventory.json"
     inventory = policy.strict_json(policy.file_bytes(inventory_path))
     if set(inventory) != {p.name for p in folder.iterdir()} - {
@@ -200,9 +219,35 @@ def verify_artifacts(run_dir, recovery, claim, started_at):
         data = policy.pinned_bytes(folder / name, fingerprint["sha256"])
         if len(data) != fingerprint["nbytes"]:
             raise RuntimeError("Recovered Baseline artifact size mismatch")
+    if notebook:
+        if "allocation_started_at_utc" in record:
+            raise ValueError("Notebook artifact claims an automatic allocation timestamp")
+        execution = policy.strict_json(policy.file_bytes(folder / "execution_manifest.json"))
+        if any(execution.get(key) != value for key, value in expected.items()) or "allocation_started_at_utc" in execution:
+            raise ValueError("Notebook execution manifest does not match Launcher provenance")
+        result = policy.strict_json(policy.file_bytes(folder / "result.json"))
+        technical = record.get("technical")
+        if (technical not in ("PASS", "FAIL") or result.get("technical") != technical
+                or record.get("artifact_readback") != "PASS"):
+            raise ValueError("Notebook technical result differs from Job manifest")
+        required = {"execution_manifest.json", "environment.json", "pre_model_environment.json", "result.json"}
+        required.update(f"load_{stage}.json" for stage in ("files", "processor", "model", "sae"))
+        if technical == "PASS":
+            required.update(f"phase_{phase}.json" for phase in "ABCD")
+            required.update(f"{phase}-crt_fresh_v2_growth_{case}-{repeat}.json"
+                            for phase in "ABCD" for case in ("019", "004", "016")
+                            for repeat in range(3 if phase == "A" else 1))
+            required.update(f"A-crt_fresh_v2_growth_{case}-0-raw-{step}.bin"
+                            for case in ("019", "004", "016") for step in range(5))
+        if not required <= inventory.keys() or not (folder / "job.log").is_file():
+            raise ValueError("Notebook artifacts missing required results")
+        pre_model = policy.strict_json(policy.file_bytes(folder / "pre_model_environment.json"))
+        if pre_model.get("status") != "PASS" or pre_model.get("differs") != []:
+            raise ValueError("Notebook pre-model gate was not verified")
     write_record(run_dir / "baseline_launcher_verification.json", dict(
         status="verified", logical_allocation_attempts=1, automatic_reallocations=0,
         source_archive_sha256=claim["source_archive_sha256"],
         remote_artifact_inventory_sha256=policy.digest(policy.file_bytes(inventory_path)),
         technical=record["technical"],
     ))
+    return record["technical"]

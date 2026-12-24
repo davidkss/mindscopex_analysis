@@ -248,3 +248,75 @@ Claude Code 독립 감사에는 실제 PENDING 지문과 충돌 조회, 연구 �
 Git과 시간창의 실패 경계, Archive와 원격 Claim, `UNKNOWN` Cleanup, 상태별 ID 목록과
 변이 증거를 포함한다. 실제 회사 WSL에서 최신 승인 Commit을 불러오는 운영 검증,
 Colab 서버 지연·조회와 L4 실행은 이번 CPU 검증 범위 밖이다.
+
+## Notebook R3 수동 실행 절차 후보 · HOLD
+
+독립 차분 감사와 새 PENDING Draft 확정, 사용자 Commit·Push, R3 Anchor 등록, 시간창과
+위험 수락 확정, 사용자 신규 GPU 승인, 활성화 Commit·Push 및 직전 검증이 차례로
+완료된 뒤에만 사용할 예시다. 기존 R2 승인·Claim은 소비 상태로 보존한다.
+
+```bash
+bash experiments/run_colab.sh experiments/configs/growth019_baseline_l4_2b_notebook_r3.toml \
+  --authorization growth019-baseline-20261210-l4-r3 --execution-mode notebook_manual \
+  --gpu L4 --allocation-attempts 1 --allocation-retry-delay 0 --exec-timeout 900
+```
+
+1. 운영자는 지정 WSL에서 승인, UTC, Git과 Archive 지문, CLI 환경 및 서버 빈 상태를 확인한다.
+   Launcher가 Claim을 소비한 뒤 `ready`를 입력하는 시점에 서버 빈 상태와 유효기간을
+   다시 확인한다. 같은 운영자는 허용된 Notebook에서 L4를 한 번만 연결한다.
+2. WSL에서 생성한 권한 제한 Bootstrap의 텍스트만 해당 Notebook 셀에 복사한다.
+   Bootstrap은 활성화 Commit을 clone해 ZIP을 재현하고 WSL 지문과 대조한다. 회사 승인
+   범위의 텍스트와 결과 파일 다운로드를 사용하며 실행 메타데이터의 공개 저장을 금지한다.
+3. Bootstrap의 900초는 진입부터 프로세스 그룹 종료까지의 예산이다. 기한에 도달하면
+   가능한 실패·부분 증거를 보존한다. 사용자는 결과 ZIP을 다운로드한 뒤 런타임을
+   직접 삭제하고 WSL의 마무리 확인에 응답한다. 런타임 수명·CU 상한은 별도이며 종료
+   확인은 서버 세션과 할당·사용률 관측에 근거한다.
+4. WSL에서 다운로드 원본과 새 회수 디렉터리를 보존한다. 기술 판정과 ZIP 검증,
+   수동 삭제 이후 서버 빈 상태를 각각 기록한다. 서버 상태가 불명확하면 미종결 인계가
+   유지되며 다른 Baseline 실행과 재승인 검증이 차단된다.
+
+WSL이 끊겼으면 같은 Config·승인·모드·한도로 위 명령에 `--notebook-finalize deleted`와
+필요한 경우 `--notebook-archive <다운로드-ZIP>`, `--notebook-archive-sha256 <관측값>`,
+`--notebook-archive-bytes <관측값>`을 추가한다. 확인된 사용자 클릭 UTC는
+`--notebook-click-at-utc`로 기록할 수 있다. 실제 할당을 시도하지 않고 인계를 취소했다면
+`--notebook-finalize cancelled`를 사용한다. 취소·실패·만료 후에도 Claim은 소비 상태다.
+
+같은 런타임의 중복은 Bootstrap·Runtime Ledger로 차단한다. 다른 런타임에서 복사된
+텍스트의 재생 차단은 검증되지 않았다. 신뢰된 사용자 1회 조작과 WSL 미종결 인계 차단이
+이 경로의 운영 통제다.
+
+### Notebook R3 PENDING 등록 이후 운영 경계
+
+- 실제 승인된 Notebook에서 `COLAB_RELEASE_TAG`가 있으면 관측 UTC와 관측 단계
+  (Bootstrap 전 또는 설치 후 모델 로드 전)를 함께 비공개 증거로 기록한다. 현재
+  진단 근거는 CPU 의존성 관측까지이며 `COLAB_RELEASE_TAG`의 정확한 값과 실제 R3
+  GPU 태그는 미확인이다. 변수가 없거나 확인하기 어려우면 `UNKNOWN` 또는
+  `NOT VERIFIED`로 기록한다. 이 값은 관측용이며 Criteria 및 실행 게이트를 그대로
+  적용한다. 전체 환경 변수와 인증정보는 출력하지 않는다.
+- Supervisor가 표시한 `/content/.mindscopex-notebook-*`에서 `bootstrap.log`와
+  `process_status.json`을 가능한 경우 허용된 다운로드로 별도 회수한다. 앱이 결과
+  ZIP을 정상 작성했는지와 관계없이, 이 파일들의 원본 바이트 SHA-256·회수 UTC·실행
+  결합 근거를 비공개로 보존한다. 연구 ZIP, 부분 결과 및 실패 기록과 구분한다.
+  `TIMEOUT`·`FAILED`는 연구 성공으로 분류하지 않으며 evidence가 없거나 종료가
+  확인되지 않으면 `UNKNOWN`으로 남긴다. 900초 프로세스 제약은 유지한다.
+  런타임 삭제와 별도 서버 빈 상태 확인을 거쳐야 미종결 예약을 닫을 수 있다.
+  셀 중단이나 프로세스 종료 로그는 GPU 반환 또는 CU 상한의 증거로 쓰지 않는다.
+- 예약 생성 후 Claim 기록 전에 WSL이 중단되면
+  `results/.notebook_baseline_reservation/active.json`이 남을 수 있다.
+  기존 호스트 락은 `results/.baseline_execution.lock`이고 Launcher Claim은
+  `results/.authorization_claims/`에 기록된다. `finish()`는 예약과 실제로 소비된
+  Claim의 결합을 요구하므로 Claim이 없으면 일반 마무리로 해소할 수 없다. 서버 상태,
+  Claim 소비, in-flight·락·예약 및 증거를 읽기 전용으로 조사한다. 불명 상태에서는 새
+  승인과 실행 차단을 유지한다. 예약·락의 임의 제거, 자동 정리, Claim 재사용·소비
+  해제, 새 승인에 의한 우회를 금지한다. 정리가 필요하면 증거와 정확한 경로·상태·영향
+  범위를 보존하고 사용자 별도 승인 후 최소 범위의 조치와 후속 검증을 수행한다.
+- 실제 R3는 감사된 PENDING Commit·Push와 해당 Commit에 결합한 신규 R3 Anchor,
+  공식 pending 게이트, 유효기간과 위험 수용, 명시적 사용자 Approval 및 활성화
+  Commit·Push를 거친다. 실행 직전 회사 CA/TLS, Git, 승인된 CLI 5,220개 읽기 전용
+  대조, 미소비 Claim, 서버 idle을 확인한다. 활성화 Commit 고정과 Archive 재현, 설치
+  후 모델 로드 전 검사와 기존 모델 로드 후 검사, 수동 L4 단일 실행·다운로드·삭제 및
+  서버 종료 확인을 유지한다. F1 잔여 위험은 R3 승인에 다시 명시한다.
+- 실제 R3 ZIP, 설치 이후 L4 환경, 연구 결과, GPU 반환, CU 상한 및 다른 런타임의
+  재생 차단은 미검증이다. 동일 사용자의 1회 조작과 영속 예약은 운영 통제다.
+  R3 연구 결과는 기존 A100 Reference와 기존 판정 범주로 비교한다. Notebook 전용
+  변조 대조의 영구 회귀 시험 추가는 별도 후속 작업이다.

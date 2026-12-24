@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from experiments import growth019_baseline_policy as policy
-from experiments.runners import baseline_git
+from experiments.runners import baseline_git, baseline_notebook
 
 ANCHOR_NAME = "mindscopex-baseline-audit.json"
 STAGES = ("pending", "finalized", "registered", "pre-execution")
@@ -105,11 +105,13 @@ def verify_reapproval(root, authorization_id, stage, *, trusted_origin=baseline_
     if stage not in STAGES:
         raise ValueError("Unknown reapproval verification stage")
     plan = policy.build_plan(authorization_id=authorization_id, root=root)
+    baseline_notebook.require_no_reservation(root)
     if stage == "pre-execution":
         baseline_git.trust_gate(root, plan, trusted_origin=trusted_origin)
     commit, audited = _audit_anchor(root, trusted_origin)
     equivalent = (*policy.DIGEST_FIELDS, "scope", "calls", "environment", "limits", "risks")
-    if any(policy.canonical(plan["draft"][key]) != policy.canonical(audited[key]) for key in equivalent):
+    if (policy.execution_mode(plan["draft"]) != policy.execution_mode(audited)
+            or any(policy.canonical(plan["draft"][key]) != policy.canonical(audited[key]) for key in equivalent)):
         raise ValueError("Candidate differs from the independently audited research baseline")
     policy.require_unconsumed(plan, root)
     _validate_changes(root, commit, plan)

@@ -18,6 +18,12 @@ JOB = "growth019_baseline"
 CONFIG = Path(f"experiments/configs/{RUN}.toml")
 CRITERIA = Path("experiments/inputs/growth019_baseline_criteria.json")
 CRITERIA_SHA = "90ee14befdd420be963e90acacac0087a1cb685550b7acd52a437098b11c30ef"
+CLI = "cli"
+NOTEBOOK = "notebook_manual"
+NOTEBOOK_CONFIG = Path(f"experiments/configs/{RUN}_notebook_r3.toml")
+NOTEBOOK_CRITERIA = Path("experiments/inputs/growth019_baseline_criteria_notebook_r3.json")
+NOTEBOOK_CRITERIA_SHA = "3aa70d7f414f40b1f364450bc3599f5afc66443bb3a395149a4c1493e4e75cd1"
+NOTEBOOK_START = "notebook_preallocation_confirmed_at_utc"
 AUTHORIZATIONS = Path("experiments/authorizations")
 LAUNCHER_LEDGER = Path("results/.authorization_claims")
 RUNTIME_LEDGER = Path("results/.runtime_authorization_claims")
@@ -121,6 +127,14 @@ def identifier(value):
     return value
 
 
+def execution_mode(draft):
+    if "mode" not in draft:
+        return CLI
+    if draft["mode"] != NOTEBOOK:
+        raise ValueError("Unknown Baseline execution mode")
+    return NOTEBOOK
+
+
 def authorization_catalog(root):
     """Validate every exclusion, including unselected directories, before hashing source."""
     directory = root / AUTHORIZATIONS
@@ -141,6 +155,7 @@ def authorization_catalog(root):
         ):
             raise ValueError("Unexpected authorization files or incomplete approval")
         draft = strict_json(files["draft.json"])
+        execution_mode(draft)
         session = identifier(draft.get("session"))
         if (type(draft.get("schema")) is not int or draft["schema"] != SCHEMA
                 or draft.get("authorization_id") != auth_id or draft.get("execution_instance_id") != auth_id
@@ -196,9 +211,13 @@ def revision_grade(historical_sha, loaded_sha):
     return "R2" if loaded_sha == historical_sha else "R1"
 
 
-def load_criteria(root=None):
+def load_criteria(root=None, *, mode=CLI):
     root = ROOT if root is None else Path(root)
-    criteria = strict_json(pinned_bytes(root / CRITERIA, CRITERIA_SHA))
+    path, fingerprint = {
+        CLI: (CRITERIA, CRITERIA_SHA),
+        NOTEBOOK: (NOTEBOOK_CRITERIA, NOTEBOOK_CRITERIA_SHA),
+    }[mode]
+    criteria = strict_json(pinned_bytes(root / path, fingerprint))
     for record in criteria["reference_revision_evidence"].values():
         if revision_grade(record["historical_sha"], record["loaded_sha"]) != record["grade"]:
             raise ValueError("Inconsistent historical revision evidence grade")
@@ -211,27 +230,37 @@ def references(criteria):
     return {item["path"]: item["sha256"] for item in criteria["sources"].values()}
 
 
-def study_draft(root, authorization_id, session):
+def study_draft(root, authorization_id, session, *, mode=CLI):
     identifier(authorization_id)
     identifier(session)
     if authorization_id == LEGACY_ID or session == LEGACY_SESSION:
         raise ValueError("Retired Baseline authorization")
-    criteria = load_criteria(root)
-    config = file_bytes(root / CONFIG)
+    criteria = load_criteria(root, mode=mode)
+    notebook = mode == NOTEBOOK
+    config = file_bytes(root / (NOTEBOOK_CONFIG if notebook else CONFIG))
+    criteria_path = NOTEBOOK_CRITERIA if notebook else CRITERIA
     expected_config = {"run": {"name": RUN, "job": JOB}, "colab": {"gpu": "L4"},
-                       "remote": {"source": "archive"}, "baseline": {"criteria": CRITERIA.as_posix()}}
+                       "remote": {"source": "archive"}, "baseline": {"criteria": criteria_path.as_posix()}}
     if tomllib.loads(config.decode()) != expected_config:
         raise ValueError("Baseline research config scope mismatch")
     scope = {key: criteria[key] for key in ("revisions", "layer", "zero_hook", "phases", "generation")}
     scope["cases"] = list(criteria["cases"])
+    mode_fields = {"mode": NOTEBOOK} if notebook else {}
+    environment, limits, risks = dict(ENVIRONMENT), dict(LIMITS), dict(RISKS)
+    if notebook:
+        environment.update(allocation_actor="same_user_notebook", cleanup_actor="same_user_notebook")
+        limits.update(automatic_session_cleanup=False, require_server_empty_after_manual_cleanup=True,
+                      exec_timeout_scope="notebook_bootstrap_process_budget")
+        risks.update(http_401_and_307_308_post_replay="unknown",
+                     cross_runtime_replay_prevented=False, server_allocation_time_verified=False)
     return dict(schema=SCHEMA, inventory_schema=INVENTORY_SCHEMA, authorization_id=authorization_id,
                 execution_instance_id=authorization_id, job=JOB, run_id=RUN, session=session,
                 not_before=None, not_after=None, authorization_status="pending",
                 allocation_authorized=False, execution_ready=False,
                 source_content_sha256=inventory_digest(source_inventory(root)),
-                config_sha256=digest(config), criteria_sha256=CRITERIA_SHA,
-                reference_sha256=inventory_digest(references(criteria)), environment=dict(ENVIRONMENT),
-                scope=scope, calls=criteria["counts"], limits=dict(LIMITS), risks=dict(RISKS))
+                config_sha256=digest(config), criteria_sha256=NOTEBOOK_CRITERIA_SHA if notebook else CRITERIA_SHA,
+                reference_sha256=inventory_digest(references(criteria)), environment=environment,
+                scope=scope, calls=criteria["counts"], limits=limits, risks=risks, **mode_fields)
 
 
 def utc_time(value):
@@ -257,11 +286,12 @@ def expected_approval(draft, draft_sha256, approved_at, *, risk_accepted):
     approved = utc_time(approved_at)
     if not window[0] <= approved < window[1]:
         raise ValueError("Approval timestamp outside the validity window")
+    mode_fields = {"mode": NOTEBOOK} if execution_mode(draft) == NOTEBOOK else {}
     return dict(schema=SCHEMA, draft_sha256=draft_sha256, approved_at=approved_at,
                 authorization_status="approved", risk_accepted=True, execution_actor="user_wsl",
                 environment_sha256=digest(canonical(draft["environment"])),
                 **{key: draft[key] for key in (*DIGEST_FIELDS, "authorization_id", "session",
-                                               "scope", "calls", "limits")})
+                                               "scope", "calls", "limits")}, **mode_fields)
 
 
 def validate_start(plan, started_at=None, *, clock=None):
@@ -278,7 +308,7 @@ def validate_start(plan, started_at=None, *, clock=None):
     return instant.isoformat()
 
 
-def build_plan(config_path=None, authorization_id=None, *, root=None):
+def build_plan(config_path=None, authorization_id=None, *, root=None, mode=None):
     root = ROOT if root is None else Path(root)
     if authorization_id is None:
         raise ValueError("Baseline requires an explicit --authorization ID")
@@ -291,7 +321,10 @@ def build_plan(config_path=None, authorization_id=None, *, root=None):
         raise ValueError("Unknown Baseline authorization") from error
     draft_data = files["draft.json"]
     draft = strict_json(draft_data)
-    expected = study_draft(root, authorization_id, draft["session"])
+    actual_mode = execution_mode(draft)
+    if mode is not None and mode != actual_mode:
+        raise ValueError("Baseline approval and requested execution mode differ")
+    expected = study_draft(root, authorization_id, draft["session"], mode=actual_mode)
     expected.update(not_before=draft.get("not_before"), not_after=draft.get("not_after"))
     if canonical(draft) != canonical(expected):
         raise ValueError("Baseline draft scope or research digest mismatch")
@@ -311,7 +344,7 @@ def build_plan(config_path=None, authorization_id=None, *, root=None):
             draft, draft_sha, approved_at, risk_accepted=approval.get("risk_accepted"),
         )):
             raise ValueError("Baseline approval scope or draft binding mismatch")
-    criteria = load_criteria(root)
+    criteria = load_criteria(root, mode=actual_mode)
     revision = criteria["sources"]["revision_evidence"]
     return dict(baseline=True, through="baseline", draft=draft, approved_at=approved_at,
                 authorization_sha256=authorization_sha, draft_sha256=draft_sha,
@@ -391,8 +424,9 @@ def require_unconsumed(plan, root):
 def claim_record(plan, archive_sha, git_commit, started_at):
     if not SHA.fullmatch(archive_sha) or not GIT_SHA.fullmatch(git_commit):
         raise ValueError("Invalid Baseline archive or commit binding")
+    mode_fields = {"mode": NOTEBOOK} if execution_mode(plan["draft"]) == NOTEBOOK else {}
     return dict(source_archive_sha256=archive_sha, git_commit=git_commit, consumed_at_utc=started_at,
-                **{key: plan[key] for key in EXECUTION_FIELDS})
+                **{key: plan[key] for key in EXECUTION_FIELDS}, **mode_fields)
 
 
 def exclusive_record(directory, authorization_id, record):
@@ -425,7 +459,20 @@ def execution_lock(root):
 
 
 def validate_transport(plan, record, config, output_root, root, *, clock=None):
-    started_at = record["allocation_started_at_utc"]
+    mode = execution_mode(plan["draft"])
+    if execution_mode(record) != mode:
+        raise ValueError("Bootstrap and approval execution mode differ")
+    start_field = NOTEBOOK_START if mode == NOTEBOOK else "allocation_started_at_utc"
+    if mode == NOTEBOOK:
+        if "allocation_started_at_utc" in record:
+            raise ValueError("Notebook records cannot attest a server allocation time")
+        envelope = {key: value for key, value in record.items() if key != "handoff_sha256"}
+        if record.get("handoff_sha256") != digest(canonical(envelope)):
+            raise ValueError("Notebook handoff digest mismatch")
+        validate_start(plan, clock=clock)
+    elif NOTEBOOK_START in record:
+        raise ValueError("CLI records cannot use a Notebook handoff time")
+    started_at = record[start_field]
     launcher_claim = record["launcher_claim"]
     consumed = launcher_claim["consumed_at_utc"]
     validate_start(plan, consumed, clock=clock)
@@ -445,7 +492,7 @@ def validate_transport(plan, record, config, output_root, root, *, clock=None):
     pinned_bytes(archive, archive_sha)
     pinned_bytes(config, plan["config_sha256"])
     hashes = archive_hashes(root, plan)
-    if record["archive_entries"] != hashes:
+    if mode == CLI and record["archive_entries"] != hashes:
         raise ValueError("Baseline Bootstrap archive inventory mismatch")
     verify_archive(archive, hashes)
-    return dict(launcher_claim, allocation_started_at_utc=started_at)
+    return dict(launcher_claim, **{start_field: started_at})

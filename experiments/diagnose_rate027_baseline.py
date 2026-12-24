@@ -180,7 +180,7 @@ class KernelTrace:
         ]
 
 
-def environment(model, processor, tokenizer, torch, transformers, requested_dtype):
+def runtime_environment(torch, transformers):
     packages = {}
     for name in (
         "torch",
@@ -204,6 +204,25 @@ def environment(model, processor, tokenizer, torch, transformers, requested_dtyp
                 packages[name]["vcs_info"] = metadata.get("vcs_info")
         except importlib.metadata.PackageNotFoundError:
             packages[name] = None
+    return dict(
+        python=sys.version, platform=platform.platform(), torch=torch.__version__,
+        transformers=transformers.__version__, packages=packages, cuda_runtime=torch.version.cuda,
+        cuda_available=torch.cuda.is_available(), cudnn_version=torch.backends.cudnn.version(),
+        gpus=[dict(index=i, name=torch.cuda.get_device_name(i),
+                   capability=list(torch.cuda.get_device_capability(i)))
+              for i in range(torch.cuda.device_count())],
+        deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
+        cudnn_deterministic=torch.backends.cudnn.deterministic,
+        cudnn_benchmark=torch.backends.cudnn.benchmark,
+        cuda_matmul_allow_tf32=torch.backends.cuda.matmul.allow_tf32,
+        environment_variables={key: os.environ.get(key) for key in (
+            "CUDA_VISIBLE_DEVICES", "CUBLAS_WORKSPACE_CONFIG", "NVIDIA_TF32_OVERRIDE", "PYTHONHASHSEED",
+        )},
+    )
+
+
+def environment(model, processor, tokenizer, torch, transformers, requested_dtype):
+    runtime = runtime_environment(torch, transformers)
     parameter_groups = Counter()
     examples = []
     for name, parameter in model.named_parameters():
@@ -261,22 +280,8 @@ def environment(model, processor, tokenizer, torch, transformers, requested_dtyp
         if getattr(module, "_forward_hooks", None)
     }
     return dict(
-        python=sys.version,
-        platform=platform.platform(),
-        torch=torch.__version__,
-        transformers=transformers.__version__,
-        packages=packages,
-        cuda_runtime=torch.version.cuda,
-        cuda_available=torch.cuda.is_available(),
-        cudnn_version=torch.backends.cudnn.version(),
-        gpus=[
-            dict(
-                index=i,
-                name=torch.cuda.get_device_name(i),
-                capability=list(torch.cuda.get_device_capability(i)),
-            )
-            for i in range(torch.cuda.device_count())
-        ],
+        **{key: runtime[key] for key in ("python", "platform", "torch", "transformers", "packages",
+                                        "cuda_runtime", "cuda_available", "cudnn_version", "gpus")},
         model_id=MODEL_ID,
         requested_dtype=requested_dtype,
         model_configs=configs,
@@ -296,19 +301,8 @@ def environment(model, processor, tokenizer, torch, transformers, requested_dtyp
         model_training=model.training,
         existing_forward_hooks=hooks,
         diagnostic_registered_hooks=0,
-        deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
-        cudnn_deterministic=torch.backends.cudnn.deterministic,
-        cudnn_benchmark=torch.backends.cudnn.benchmark,
-        cuda_matmul_allow_tf32=torch.backends.cuda.matmul.allow_tf32,
-        environment_variables={
-            k: os.environ.get(k)
-            for k in (
-                "CUDA_VISIBLE_DEVICES",
-                "CUBLAS_WORKSPACE_CONFIG",
-                "NVIDIA_TF32_OVERRIDE",
-                "PYTHONHASHSEED",
-            )
-        },
+        **{key: runtime[key] for key in ("deterministic_algorithms", "cudnn_deterministic", "cudnn_benchmark",
+                                        "cuda_matmul_allow_tf32", "environment_variables")},
     )
 
 

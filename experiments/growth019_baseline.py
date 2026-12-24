@@ -203,6 +203,17 @@ def sae_measure(activation, sae, tokenizer, position, budget):
                 nonfinite_counts=nonfinite, tokens=tokens, elapsed_seconds=time.perf_counter()-started)
 
 
+def runtime_environment_differences(env, expected):
+    differences = [name for name in ("python", "torch", "transformers", "cuda_runtime", "cudnn_version",
+                   "deterministic_algorithms", "cudnn_deterministic", "cudnn_benchmark", "cuda_matmul_allow_tf32")
+                   if env[name] != expected[name]]
+    for name, version in expected["packages"].items():
+        installed = env["packages"][name]
+        if (installed["version"] if installed else None) != version:
+            differences.append(name)
+    return differences
+
+
 class BaselineBackend(runtime_smoke.RuntimeBackend):
     def __init__(self, plan, *, started_at):
         self.approved_start = started_at
@@ -225,13 +236,7 @@ class BaselineBackend(runtime_smoke.RuntimeBackend):
     def check_environment(self):
         expected = self.criteria["environment"]["l4"]
         env = self.loaded_environment
-        differences = [name for name in ("python", "torch", "transformers", "cuda_runtime", "cudnn_version",
-                       "deterministic_algorithms", "cudnn_deterministic", "cudnn_benchmark", "cuda_matmul_allow_tf32")
-                       if env[name] != expected[name]]
-        for name, version in expected["packages"].items():
-            installed = env["packages"][name]
-            if (installed["version"] if installed else None) != version:
-                differences.append(name)
+        differences = runtime_environment_differences(env, expected)
         attention = env["model_configs"]["text"]["_attn_implementation"]
         if attention != expected["attention"] or env["environment_variables"] != expected["env"]:
             differences.append("attention or environment variables")

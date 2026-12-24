@@ -418,18 +418,38 @@ def write_local_manifest(path: Path, payload: dict[str, Any]) -> None:
 
 
 def launch_baseline(config_path, root, session, authorization_id, *, gpu, tpu, keep_session,
-                    exec_timeout, allocation_attempts, allocation_retry_delay, dry_run):
+                    exec_timeout, allocation_attempts, allocation_retry_delay, dry_run,
+                    mode="cli", notebook_disposition=None, notebook_archive=None,
+                    notebook_archive_sha=None, notebook_archive_size=None, notebook_click_at=None):
     from experiments import growth019_baseline_policy as policy
-    from experiments.runners import baseline_launch
+    from experiments.runners import baseline_launch, baseline_notebook
 
-    plan = policy.build_plan(config_path, authorization_id, root=root)
+    if mode == policy.NOTEBOOK and Path(config_path).absolute() != root / policy.NOTEBOOK_CONFIG:
+        raise ValueError("Notebook mode requires the dedicated R3 config")
+    plan = policy.build_plan(config_path, authorization_id, root=root, mode=mode)
     if (gpu not in (None, "L4") or tpu or keep_session or
             (exec_timeout, allocation_attempts, allocation_retry_delay) != (900, 1, 0)
             or session not in (None, plan["session"])):
         raise ValueError("Baseline GPU, session, timeout and allocation limits must match approval")
     session = plan["session"]
+    if notebook_disposition is not None:
+        from experiments.runners import validation_cli_environment
+
+        if mode != policy.NOTEBOOK or dry_run or not plan["allocation_authorized"]:
+            raise ValueError("Notebook finalization requires its registered approval and live mode")
+        with policy.execution_lock(root):
+            validation_cli_environment.verify_validation_cli_environment(baseline_launch._cli_policy(plan, root), root)
+            validation_cli_environment.require_baseline_update_check_disabled()
+            baseline_notebook.verify_cli_inventory()
+            return baseline_notebook.finish(root, plan, notebook_disposition, notebook_archive,
+                                            observed_sha=notebook_archive_sha, observed_size=notebook_archive_size,
+                                            click_at=notebook_click_at)
+    if any(value is not None for value in (notebook_archive, notebook_archive_sha,
+                                            notebook_archive_size, notebook_click_at)):
+        raise ValueError("Notebook recovery arguments require finalization")
     if not dry_run:
         policy.require_approved(plan, root=root)
+        baseline_notebook.require_no_reservation(root)
         policy.require_unconsumed(plan, root)
     local_run_dir = root / "results/runs" / f"{timestamp()}_{policy.RUN}_{authorization_id}"
     policy.safe_parents(local_run_dir)
@@ -454,7 +474,8 @@ def launch_baseline(config_path, root, session, authorization_id, *, gpu, tpu, k
     ))
     bootstrap = local_run_dir / "remote_bootstrap.py"
     if dry_run:
-        bootstrap.write_text(render_bootstrap(payload), encoding="utf-8")
+        if mode == policy.CLI:
+            bootstrap.write_text(render_bootstrap(payload), encoding="utf-8")
         print(f"CPU preparation only: remote_calls=0; authorization_claim_created=false\n{local_run_dir}")
         return local_run_dir
 
@@ -487,6 +508,12 @@ def launch_one(
     allocation_retry_delay: float,
     dry_run: bool,
     authorization_id: str | None = None,
+    mode: str = "cli",
+    notebook_disposition: str | None = None,
+    notebook_archive: Path | None = None,
+    notebook_archive_sha: str | None = None,
+    notebook_archive_size: int | None = None,
+    notebook_click_at: str | None = None,
 ) -> Path:
     config = load_toml(config_path)
     name = run_name(config)
@@ -499,9 +526,14 @@ def launch_one(
         return launch_baseline(config_path, root, session, authorization_id, gpu=default_gpu, tpu=default_tpu,
                                keep_session=keep_session, exec_timeout=exec_timeout,
                                allocation_attempts=allocation_attempts,
-                               allocation_retry_delay=allocation_retry_delay, dry_run=dry_run)
-    if authorization_id is not None:
-        raise ValueError("--authorization applies only to Growth019 Baseline")
+                               allocation_retry_delay=allocation_retry_delay, dry_run=dry_run, mode=mode,
+                               notebook_disposition=notebook_disposition, notebook_archive=notebook_archive,
+                               notebook_archive_sha=notebook_archive_sha, notebook_archive_size=notebook_archive_size,
+                               notebook_click_at=notebook_click_at)
+    if (authorization_id is not None or mode != "cli" or notebook_disposition is not None
+            or notebook_archive is not None or notebook_archive_sha is not None or notebook_archive_size is not None
+            or notebook_click_at is not None):
+        raise ValueError("Baseline authorization and Notebook arguments apply only to Growth019 Baseline")
 
     colab_cfg = table(config, "colab")
     remote_cfg = table(config, "remote")
@@ -697,6 +729,12 @@ def main() -> None:
     parser.add_argument("config_or_suite", type=Path)
     parser.add_argument("--session", "-s")
     parser.add_argument("--authorization", dest="authorization_id")
+    parser.add_argument("--execution-mode", choices=("cli", "notebook_manual"), default="cli")
+    parser.add_argument("--notebook-finalize", choices=("deleted", "cancelled"))
+    parser.add_argument("--notebook-archive", type=Path)
+    parser.add_argument("--notebook-archive-sha256")
+    parser.add_argument("--notebook-archive-bytes", type=int)
+    parser.add_argument("--notebook-click-at-utc")
     parser.add_argument("--gpu", "-g", default=None)
     parser.add_argument("--tpu", default=None)
     parser.add_argument("--keep", action="store_true", help="Leave the Colab VM running.")
@@ -746,6 +784,14 @@ def main() -> None:
     validation_scope = baseline_scope or any("runtime_smoke" in item for item in configured)
     if args.authorization_id is not None and not baseline_scope:
         parser.error("--authorization applies only to Growth019 Baseline")
+    if (args.execution_mode == "notebook_manual" and not baseline_scope
+            or args.execution_mode != "notebook_manual" and args.notebook_finalize is not None):
+        parser.error("Notebook mode requires a Growth019 Baseline config and Notebook approval")
+    if any(value is not None for value in (args.notebook_archive, args.notebook_archive_sha256, args.notebook_archive_bytes)):
+        if not args.notebook_finalize or args.notebook_archive is None:
+            parser.error("Notebook archive options require --notebook-finalize and --notebook-archive")
+    if args.notebook_click_at_utc is not None and args.notebook_finalize != "deleted":
+        parser.error("Notebook click observation requires --notebook-finalize deleted")
     if not baseline_scope and args.session is None:
         args.session = "mindscopex"
     if validation_scope and (len(configs) != 1 or args.continue_on_error):
@@ -771,6 +817,12 @@ def main() -> None:
                         allocation_retry_delay=args.allocation_retry_delay,
                         dry_run=args.dry_run,
                         authorization_id=args.authorization_id,
+                        mode=args.execution_mode,
+                        notebook_disposition=args.notebook_finalize,
+                        notebook_archive=args.notebook_archive,
+                        notebook_archive_sha=args.notebook_archive_sha256,
+                        notebook_archive_size=args.notebook_archive_bytes,
+                        notebook_click_at=args.notebook_click_at_utc,
                     )
                 )
             except Exception as exc:  # noqa: BLE001
